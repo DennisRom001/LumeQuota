@@ -6,11 +6,11 @@
   "author": "Dennis Romero",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/DennisRom001/QuotaPulse.git"
+    "url": "git+https://github.com/DennisRom001/LumeQuota.git"
   },
-  "homepage": "https://github.com/DennisRom001/QuotaPulse",
+  "homepage": "https://github.com/DennisRom001/LumeQuota",
   "bugs": {
-    "url": "https://github.com/DennisRom001/QuotaPulse/issues"
+    "url": "https://github.com/DennisRom001/LumeQuota/issues"
   },
   "license": "MIT",
   "type": "module",

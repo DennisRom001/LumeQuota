@@ -94,7 +94,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/DennisRom001/QuotaPulse/releases/latest/download/latest.json"
+        "https://github.com/DennisRom001/LumeQuota/releases/latest/download/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJGNjVERUJFQzA1Q0FFNjUKUldSbHJsekF2dDVsdjdhZ204Y3U4YjFYRmdPS3dEMTJSR1JBY1l0alJGMDBNYmZQV2FJUE1xbjIK",
       "windows": {

@@ -10,9 +10,9 @@ Claude Code · ChatGPT / Codex CLI · Gemini · Cursor · LiteLLM Proxy
 **English** · [Español](README.es.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-3DDC84.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/DennisRom001/QuotaPulse?color=3DDC84)](https://github.com/DennisRom001/QuotaPulse/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/DennisRom001/LumeQuota?color=3DDC84)](https://github.com/DennisRom001/LumeQuota/releases/latest)
 [![Platforms: Windows · macOS · Linux](https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-3DDC84.svg)](#installation)
-[![CI](https://github.com/DennisRom001/QuotaPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/DennisRom001/QuotaPulse/actions/workflows/ci.yml)
+[![CI](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml/badge.svg)](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml)
 [![Built with Tauri 2](https://img.shields.io/badge/built%20with-Tauri%202-3DDC84.svg)](https://tauri.app)
 
 </div>
@@ -23,7 +23,7 @@ Claude Code · ChatGPT / Codex CLI · Gemini · Cursor · LiteLLM Proxy
   <sub>Demo recorded with sample data.</sub>
 </p>
 
-> LumeQuota was called **QuotaPulse** up to v1.5.2. Updating keeps your settings and history; the repository and the data folders keep the old name.
+> LumeQuota was called **QuotaPulse** up to v1.5.2. Updating keeps your settings and history; the data folders keep the old name.
 
 ---
 
@@ -65,7 +65,7 @@ If you use several AI coding tools at once, you have probably been cut off mid-t
 
 ## Installation
 
-Download the installer for your system from the [latest release](https://github.com/DennisRom001/QuotaPulse/releases/latest). No Node.js or Rust needed. Later versions install themselves (Settings → About → *Buscar actualizaciones*).
+Download the installer for your system from the [latest release](https://github.com/DennisRom001/LumeQuota/releases/latest). No Node.js or Rust needed. Later versions install themselves (Settings → About → *Buscar actualizaciones*).
 
 | System | Download | Notes |
 |---|---|---|
@@ -140,11 +140,11 @@ sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
 ### Steps
 
 ```bash
-git clone https://github.com/DennisRom001/QuotaPulse.git
+git clone https://github.com/DennisRom001/LumeQuota.git
 ```
 
 ```bash
-cd QuotaPulse
+cd LumeQuota
 ```
 
 ```bash

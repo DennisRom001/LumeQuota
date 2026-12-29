@@ -17,7 +17,7 @@ Claude Code · ChatGPT / Codex CLI · Gemini · Cursor · LiteLLM Proxy
   <sub>Demo grabada con datos de ejemplo.</sub>
 </p>
 
-> LumeQuota se llamaba **QuotaPulse** hasta la v1.5.2. Al actualizar se conservan tus ajustes y tu historial; el repositorio y las carpetas de datos mantienen el nombre anterior.
+> LumeQuota se llamaba **QuotaPulse** hasta la v1.5.2. Al actualizar se conservan tus ajustes y tu historial; las carpetas de datos mantienen el nombre anterior.
 
 ---
 
@@ -49,7 +49,7 @@ LumeQuota es una aplicación de escritorio ligera (Tauri 2 + Rust + React) que m
 
 ## Instalación
 
-Descarga el instalador de tu sistema desde la [última versión](https://github.com/DennisRom001/QuotaPulse/releases/latest). No necesitas Node.js ni Rust. Las versiones siguientes se instalan solas (Ajustes → Acerca de → «Buscar actualizaciones»).
+Descarga el instalador de tu sistema desde la [última versión](https://github.com/DennisRom001/LumeQuota/releases/latest). No necesitas Node.js ni Rust. Las versiones siguientes se instalan solas (Ajustes → Acerca de → «Buscar actualizaciones»).
 
 | Sistema | Descarga | Notas |
 |---|---|---|
@@ -123,11 +123,11 @@ sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
 ### Pasos
 
 ```bash
-git clone https://github.com/DennisRom001/QuotaPulse.git
+git clone https://github.com/DennisRom001/LumeQuota.git
 ```
 
 ```bash
-cd QuotaPulse
+cd LumeQuota
 ```
 
 ```bash

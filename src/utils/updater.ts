@@ -1,7 +1,7 @@
 // Signed auto-updates from GitHub Releases.
 //
 // The Tauri updater downloads `latest.json` from the endpoint configured in
-// tauri.conf.json (DennisRom001/QuotaPulse releases), verifies the update's
+// tauri.conf.json (DennisRom001/LumeQuota releases), verifies the update's
 // signature against the bundled public key, and installs it. This is the only
 // network call LumeQuota makes to GitHub; it can be turned off in Settings.
 import { check, type Update } from '@tauri-apps/plugin-updater';

@@ -1,9 +1,11 @@
 # Compilar LumeQuota
 
 > La app se llamaba QuotaPulse hasta la v1.5.2. Se mantienen a propósito el identificador
-> `com.quotapulse.desktop`, el ejecutable `QuotaPulse.exe`, `%LOCALAPPDATA%\QuotaPulse` y el repositorio,
+> `com.quotapulse.desktop`, el ejecutable `QuotaPulse.exe` y `%LOCALAPPDATA%\QuotaPulse`,
 > para no perder ajustes ni romper el actualizador. `src-tauri/installer/hooks.nsh` desinstala la copia
 > antigua al actualizar, y el `upgradeCode` del MSI está fijado al original: no lo cambies.
+> El repositorio ahora es `DennisRom001/LumeQuota`. Las versiones hasta la 1.6.0 buscan actualizaciones en la
+> dirección antigua, que GitHub redirige: no crees otro repositorio llamado `QuotaPulse` en la misma cuenta.
 
 ## Requisitos
 

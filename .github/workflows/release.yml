@@ -20,7 +20,7 @@
 #                        platform has uploaded, so latest.json is never partial.
 #
 # Installed copies of LumeQuota then find the update at
-# https://github.com/DennisRom001/QuotaPulse/releases/latest/download/latest.json
+# https://github.com/DennisRom001/LumeQuota/releases/latest/download/latest.json
 #
 # Required repository secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           contents of the updater private key

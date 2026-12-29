@@ -41,13 +41,13 @@ LumeQuota shows, in one small always-available window and in the Windows tray, t
 
 ## Brand Commitments
 
-- Name: **LumeQuota** (called QuotaPulse up to v1.5.2; the repository, bundle identifier, executable and data folders keep that name). Logo: `docs/brand/LumeQuota.png`; `public/lumequota-mark.png` is its header version and `docs/brand/app-icon.png` the same logo on a light tile, source of `public/lumequota-icon.png` (tray, README) and of `src-tauri/icons/` (`npx tauri icon`). Author: Dennis Romero (GitHub DennisRom001). License: MIT.
+- Name: **LumeQuota** (called QuotaPulse up to v1.5.2; the bundle identifier, executable and data folders keep that name). Logo: `docs/brand/LumeQuota.png`; `public/lumequota-mark.png` is its header version and `docs/brand/app-icon.png` the same logo on a light tile, source of `public/lumequota-icon.png` (tray, README) and of `src-tauri/icons/` (`npx tauri icon`). Author: Dennis Romero (GitHub DennisRom001). License: MIT.
 - Provider names and logos (Claude, ChatGPT, Gemini, Cursor, LiteLLM) are third-party marks shown only to identify each provider (`src/assets/providers/`; tray badges in `public/providers/`).
 - Voice: plain, direct Spanish; states facts and next steps (what happened, what to do), without hype.
 
 ## Evidence on Hand
 
-- Public repository and signed releases: https://github.com/DennisRom001/QuotaPulse (v1.0.0 → v1.6.0).
+- Public repository and signed releases: https://github.com/DennisRom001/LumeQuota (v1.0.0 → v1.6.0).
 - README (Spanish) describing features and data sources; app icon and provider logos in `public/`.
 - No testimonials, user counts, download numbers, press or benchmarks exist; future work must not fabricate any.
 
