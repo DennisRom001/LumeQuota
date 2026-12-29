@@ -29,7 +29,8 @@ Módulos compartidos:
 
 - `http.rs` — único cliente HTTPS: lista cerrada de dominios oficiales, sin proxy, sin redirecciones,
   un intento por llamada.
-- `litellm_proxy.rs` — conector del proxy LiteLLM local (solo loopback), con caché compartida.
+- `litellm_proxy.rs` — conector del proxy LiteLLM local (solo loopback), con caché compartida. Antes de enviar la clave,
+  `port_owner.rs` comprueba que el puerto lo abrió el usuario actual.
 - `env.rs` — lectura de variables de entorno, incluido el entorno de usuario de Windows.
 - `process.rs` — comprobación de procesos en ejecución (Toolhelp32).
 - `LiveGate` (`mod.rs`) — último dato en vivo, espaciado mínimo de 30 s y pausa tras un fallo.

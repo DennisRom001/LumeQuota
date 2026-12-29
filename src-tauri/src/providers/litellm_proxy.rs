@@ -27,7 +27,7 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 use tokio::sync::Mutex;
 
-use crate::providers::env;
+use crate::providers::{env, port_owner};
 use crate::usage::models::{
     DataProvenance, DataSource, PlanInfo, ProviderId, SourceView, UsageSnapshot, UsageWindow,
     WindowType,
@@ -217,13 +217,20 @@ pub fn apply_user_budget(payload: &Value, into: &mut HashMap<ProviderId, Provide
 
 async fn probe(base: &str) -> Option<ProxyReport> {
     let client = client().ok()?;
-    let key = api_key();
-    let key = key.as_deref();
     // Cheap unauthenticated liveness check first; any HTTP answer means the
     // proxy is up, a closed port fails here.
     if client.get(format!("{base}/health/liveliness")).send().await.is_err() {
         return None;
     }
+    // Loopback is shared by every account on this machine: only hand the key
+    // to a listener that belongs to this user.
+    let port = reqwest::Url::parse(base).ok()?.port_or_known_default()?;
+    if !crate::providers::run_blocking(move || port_owner::is_trusted(port)).await.unwrap_or(false) {
+        tracing::warn!("[litellm] the program on port {port} is not confirmed as this user's; key not sent");
+        return None;
+    }
+    let key = api_key();
+    let key = key.as_deref();
 
     let mut by_provider = HashMap::new();
     let today = Utc::now().date_naive();

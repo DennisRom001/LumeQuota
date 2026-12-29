@@ -9,6 +9,10 @@ on:
     branches: [main]
   pull_request:
 
+# Third-party actions are pinned to a commit: a tag can be moved by its owner.
+permissions:
+  contents: read
+
 jobs:
   test:
     name: test (${{ matrix.os }})
@@ -20,7 +24,7 @@ jobs:
     timeout-minutes: ${{ matrix.os == 'macos-latest' && 30 || 360 }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Versions agree (package.json, tauri.conf.json, Cargo.toml)
         shell: pwsh
@@ -42,7 +46,7 @@ jobs:
             librsvg2-dev patchelf libdbus-1-dev libssl-dev build-essential
 
       - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
           cache: npm
@@ -54,12 +58,13 @@ jobs:
         run: npm run build
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --no-self-update
+          rustup default stable
 
       - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
