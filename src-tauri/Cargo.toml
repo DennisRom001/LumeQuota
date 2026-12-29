@@ -44,7 +44,8 @@ base64 = "0.22"
 keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service"] }
 # OS RNG for the per-install LiteLLM master key.
 getrandom = "0.3"
-rusqlite = { version = "0.37.0", features = ["bundled"] }
+# `fallible_uint`: store token counts as u64 (an error, not a wrap, above i64::MAX).
+rusqlite = { version = "0.41", features = ["bundled", "fallible_uint"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "registry"] }
 tracing-appender = "0.2"
@@ -55,8 +56,16 @@ tauri-plugin-single-instance = "2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"
-# Process list (Toolhelp32) to detect a running Cursor without spawning tasklist.
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+# Process list (Toolhelp32) to detect a running Cursor without spawning tasklist,
+# and the owner of a local port (src/providers/port_owner.rs).
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_Networking_WinSock",
+  "Win32_Security",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 tempfile = "3"

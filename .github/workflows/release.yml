@@ -26,6 +26,10 @@
 #   TAURI_SIGNING_PRIVATE_KEY           contents of the updater private key
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (must not be empty)
 #
+# Third-party actions are pinned to a commit: this workflow holds the updater
+# signing key, and a tag can be moved by its owner. Update the commit and its
+# version comment together, after reviewing the change.
+#
 # No Apple certificate is needed: without APPLE_* secrets the macOS build is
 # ad-hoc signed ("signingIdentity": "-") and not notarized.
 name: Release
@@ -45,7 +49,7 @@ jobs:
       prerelease: ${{ steps.draft.outputs.prerelease }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Check tag matches the app version
         shell: pwsh
@@ -127,7 +131,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Linux system libraries for Tauri
         if: runner.os == 'Linux'
@@ -137,19 +141,23 @@ jobs:
             librsvg2-dev patchelf libdbus-1-dev libssl-dev build-essential
 
       - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
           cache: npm
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
           # macOS ships one universal binary (Apple silicon + Intel).
-          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          fi
 
       - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
@@ -173,7 +181,7 @@ jobs:
           "QP_EXTRA_ARGS=--config src-tauri/tauri.msi-version.conf.json" >> $env:GITHUB_ENV
 
       - name: Build, sign and upload to the draft release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

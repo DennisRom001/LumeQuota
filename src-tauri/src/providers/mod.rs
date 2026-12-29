@@ -10,6 +10,7 @@ pub mod claude;
 pub mod codex;
 pub mod cursor;
 pub(crate) mod env;
+pub(crate) mod port_owner;
 pub(crate) mod process;
 pub mod http;
 pub(crate) mod litellm_proxy;
