@@ -198,7 +198,7 @@ fn verificar(datos: &[u8], firma: &str, archivo: &str, llave: &str) -> bool {
 #[cfg(windows)]
 mod sistema {
     use super::*;
-    use std::process::Command;
+    use std::process::{Child, Command};
 
     pub fn destino(exe: &Path) -> Option<Destino> {
         let carpeta = exe.parent()?;
@@ -228,16 +228,37 @@ mod sistema {
         if destino.clave.ends_with("msi") {
             // Su asistente pide permiso de administrador y al final ofrece abrir la app.
             let sistema = env::var_os("SystemRoot").ok_or(io::ErrorKind::NotFound)?;
-            Command::new(PathBuf::from(sistema).join(r"System32\msiexec.exe"))
+            let asistente = Command::new(PathBuf::from(sistema).join(r"System32\msiexec.exe"))
                 .arg("/i")
                 .arg(nueva)
                 .spawn()?;
+            poner_delante(&asistente);
         } else {
             // Solo muestra el avance, abre la app al terminar y no repone los accesos
             // directos que se hayan borrado.
             Command::new(nueva).args(["/P", "/R", "/NS"]).spawn()?;
         }
         Ok(())
+    }
+
+    /// Si la app se cierra antes de que aparezca el asistente, Windows lo deja detrás
+    /// de las demás ventanas. Se le cede el primer plano y se espera a que lo tome.
+    fn poner_delante(asistente: &Child) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            AllowSetForegroundWindow, GetForegroundWindow, GetWindowThreadProcessId,
+        };
+        let id = asistente.id();
+        // SAFETY: solo recibe un número de proceso.
+        unsafe { AllowSetForegroundWindow(id) };
+        for _ in 0..50 {
+            let mut delante = 0;
+            // SAFETY: admite una ventana nula, y `delante` vive durante la llamada.
+            unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut delante) };
+            if delante == id {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
     }
 }
 

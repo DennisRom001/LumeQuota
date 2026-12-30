@@ -180,7 +180,13 @@ def actualizar_windows(carpeta, instaladas):
     esperar("descargado el MSI", descargado.is_file)
     esperar("se cierra la app", lambda: abiertas("lumequota.exe") == 0)
     esperar("se abre el asistente", lambda: abiertas("msiexec.exe") > antes)
-    time.sleep(5)
+    def delante():
+        texto = ctypes.create_unicode_buffer(200)
+        ctypes.windll.user32.GetWindowTextW(ctypes.windll.user32.GetForegroundWindow(), texto, 200)
+        return "LumeQuota" in texto.value
+
+    esperar("el asistente queda delante", delante, 15)
+    time.sleep(2)
     captura("actualizar-msi-asistente")
     orden("taskkill", "/F", "/IM", "msiexec.exe", falla=False)
     # El asistente es de Windows Installer: aquí se instala ese mismo archivo sin él.
