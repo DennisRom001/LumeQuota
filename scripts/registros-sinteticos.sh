@@ -12,8 +12,10 @@ escribir() { # carpeta sesión título ruta modelo desfase
       printf "{\"type\":\"custom-title\",\"customTitle\":\"%s\",\"sessionId\":\"%s\"}\n", titulo, s
       for (i = n; i > 0; i--) {
         t = ahora - d - int((i - 1) * 28 * 86400 / n)
+        # Días con más y menos uso, para que el gráfico no salga plano.
+        k = 0.3 + (int((i - 1) * 28 / n) * 7 % 11) / 9
         printf "{\"type\":\"assistant\",\"timestamp\":\"%s\",\"cwd\":\"%s\",\"requestId\":\"r%s%d\",\"message\":{\"id\":\"m%s%d\",\"model\":\"%s\",\"content\":[{\"type\":\"text\",\"text\":\"%s\"}],\"usage\":{\"input_tokens\":900,\"cache_read_input_tokens\":%d,\"cache_creation_input_tokens\":2100,\"cache_creation\":{\"ephemeral_5m_input_tokens\":2100,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":%d,\"speed\":\"standard\"}}}\n", \
-          strftime("%Y-%m-%dT%H:%M:%S.000Z", t, 1), cwd, s, i, s, i, m, x, 20000 + (i * 7919) % 60000, 300 + (i * 104729) % 1500
+          strftime("%Y-%m-%dT%H:%M:%S.000Z", t, 1), cwd, s, i, s, i, m, x, (20000 + (i * 7919) % 60000) * k, (300 + (i * 104729) % 1500) * k
       }
     }' >"$raiz/$1/$2.jsonl"
 }

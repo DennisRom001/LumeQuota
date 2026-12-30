@@ -1,67 +1,138 @@
-# LumeQuota 2
+<div align="center">
 
-Monitor ligero de uso de IA para la bandeja del sistema: una píldora flotante y un
-panel nativos, escritos desde cero en Rust con [iced](https://iced.rs) y dibujados
-por CPU. Sin Chromium, WebView2 ni Node.js.
+<img src="assets/icons/bandeja.svg" alt="LumeQuota" width="112" />
 
-**Versión alfa.** De momento lee el uso real de Claude Code; ChatGPT/Codex y Gemini
-todavía no están disponibles, y Cursor es una estimación manual.
+# LumeQuota
 
-<img src="docs/capturas/oscuro.png" width="345" alt="Panel con el tema oscuro"> <img src="docs/capturas/claro.png" width="345" alt="Panel con el tema claro">
+**A light, native AI usage monitor that lives in a floating pill and your system tray.**
 
-![Detalle de Claude en dos columnas](docs/capturas/detalle.png)
+**English** · [Español](README.es.md)
 
-Las capturas usan registros inventados.
+[![License: MIT](https://img.shields.io/badge/license-MIT-2e9e6b.svg)](LICENSE)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-d9a441.svg)](#status)
+[![Platforms: Windows · macOS · Linux](https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-2e9e6b.svg)](#status)
+[![CI](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml/badge.svg)](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml)
+[![Built with Rust and iced](https://img.shields.io/badge/built%20with-Rust%20%2B%20iced-2e9e6b.svg)](https://iced.rs)
 
-## Qué muestra
+</div>
 
-- **Claude:** costo por día, modelos, caché, proyectos y sesiones de los últimos 30
-  días. Sale de los registros que Claude Code guarda en `~/.claude/projects` (o en
-  `CLAUDE_CONFIG_DIR`). El costo es una **estimación** con los precios públicos de
-  la API, no una factura, y esos registros no incluyen los límites de 5 h ni semanal.
-- **Cursor:** ritmo del ciclo a partir del porcentaje que copia el usuario de su
-  panel. No lee su sesión ni llama a Cursor.
+<p align="center"><img src="docs/demo.gif" alt="LumeQuota: opening the panel from the pill, viewing Claude's cost, stretching the window to two columns and switching to the light theme" width="720" /></p>
 
-## Uso
+---
 
-- Clic en la píldora: abre o cierra el panel. Arrastrarla la mueve y se pega a los
-  bordes; recuerda su posición.
-- El panel se estira desde cualquier borde o esquina y recuerda su tamaño; con 640
-  puntos de ancho pasa a dos columnas. Al abrirlo se leen los registros nuevos.
-- Clic en un proveedor: su detalle. En la cabecera: Comparar, Proyectos y Ajustes.
-- Bandeja: mostrar u ocultar panel y píldora, y salir.
-- `lumequota --ejemplo` abre la app con datos inventados y no lee nada.
+Click the pill and see what your AI tools are costing you: today, over 7 days and over 30, by model, project and session. LumeQuota reads the logs Claude Code already keeps on your computer, so there is nothing to sign in to. It is a single native program written from scratch in Rust with [iced](https://iced.rs), with no Chromium, WebView2 or Node.js inside.
 
-## Privacidad
+The interface is currently in Spanish. The demo uses made-up data.
 
-De los registros solo se toman tokens, modelo, fecha, carpeta y título de cada
-sesión, nunca el texto de las conversaciones ni credenciales. Todo se queda en el
-equipo, sin telemetría. La única conexión es a GitHub Releases, para saber si hay una
-versión nueva; se puede desactivar, y avisa sin descargar ni instalar nada.
+## Status
 
-## Desarrollo
+LumeQuota is in alpha.
 
-Requiere Rust 1.92 o superior. Todo se puede ejecutar en Docker con
-`scripts/dk.sh <orden>`; `scripts/verificar.sh` reúne formato, pruebas, clippy
-para los tres sistemas y licencias.
+| Provider | What it shows today |
+|---|---|
+| **Claude** | Real usage from Claude Code's local logs, with estimated cost |
+| **Cursor** | A manual estimate from the percentage you copy from your Cursor dashboard |
+| **ChatGPT / Codex** | Not available yet |
+| **Gemini** | Not available yet |
 
-| Archivo | Contenido |
-| --- | --- |
-| `src/registros.rs`, `precios.rs` | Lectura de los registros de Claude Code y precios públicos |
-| `src/modelo.rs`, `datos.rs`, `estimacion.rs`, `gesto.rs`, `pantalla.rs` | Lógica pura: cuotas, gasto, ciclo de Cursor, arrastre y bordes |
-| `src/app.rs` | Coordina ventanas, bandeja y preferencias |
-| `src/pildora.rs`, `panel.rs`, `ajustes.rs`, `detalle.rs`, `proyectos.rs`, `comparar.rs`, `componentes.rs`, `tema.rs` | Interfaz en iced |
-| `src/actualizaciones.rs`, `enlaces.rs` | Consulta de `latest.json` y páginas que abre |
-| `src/plataforma/`, `bandeja.rs` | Lo específico de cada sistema |
+| System | Tested |
+|---|---|
+| **Windows** (x64) | Automated interface tests on Windows Server 2025; also opened on Windows 11 |
+| **Linux** (x86-64, X11) | Automated interface tests on Debian 12. Wayland goes through XWayland and is untested |
+| **macOS** (Apple silicon) | Builds and passes the unit tests; the app itself has never been run there |
 
-Resultados y límites conocidos: [docs/resultados.md](docs/resultados.md).
+## Memory
 
-## Licencia
+| | Memory |
+|---|---|
+| Panel closed | **about 20 MB** |
+| Panel open | **about 22 MB** |
+| Provider detail, stretched to 736x600 | **about 26 MB** |
+| Idle CPU | **0 %** |
+| Child processes | **0** |
 
-[MIT](LICENSE) © 2026 DennisRom001. Inter y JetBrains Mono se distribuyen bajo
-la SIL Open Font License 1.1; sus textos están en `assets/fonts/`. Ambas están
-recortadas a los caracteres latinos.
+Working set measured on Windows Server 2025 in GitHub Actions; it will vary on other computers. Method, Linux figures and known limits are in [docs/resultados.md](docs/resultados.md) (in Spanish).
 
-LumeQuota es un proyecto independiente. No está afiliado, patrocinado ni respaldado
-por Anthropic (Claude), OpenAI (ChatGPT/Codex), Google (Gemini) ni Anysphere (Cursor).
-Todas las marcas pertenecen a sus respectivos propietarios.
+## Features
+
+- **Floating pill** with one icon and a status dot per provider. Drag it anywhere: it snaps to the edges and remembers its place.
+- **Cost** for today, 7 days and 30 days, with a daily chart.
+- **Models:** tokens in and out, and each model's share of the spending.
+- **Cache:** hit rate, estimated savings and a slider to simulate other rates.
+- **Projects and sessions** with their cost, tokens and last activity.
+- **Compare** how spending is split between providers.
+- **Cursor estimate:** how far into the billing cycle you are and where you will end at the current pace.
+- **Resizable panel** that switches to two columns when there is room.
+- **Light, dark and system themes**, and a system tray menu.
+
+## How the Claude figures work
+
+- LumeQuota reads `~/.claude/projects`, or `projects` inside `CLAUDE_CONFIG_DIR` if you set it. It reads when the app starts, when you open the panel and when you click **Actualizar** (Refresh), and after the first time only what is new.
+- Repeated entries are counted once, and subagents count towards their session.
+- The cost is an **estimate** at [Anthropic's public API prices](https://platform.claude.com/docs/en/about-claude/pricing), **not your bill**. If you have a subscription, it is what the same usage would have cost through the API.
+- A model with no known price adds its tokens and is marked **sin precio** (no price).
+- The 5-hour and weekly limits are not in those logs, so LumeQuota does not show them.
+- Only Claude Code usage on this computer is counted, not claude.ai or other devices.
+
+## Installation
+
+There is no installer for this version yet. The [latest release](https://github.com/DennisRom001/LumeQuota/releases/latest) is 1.6.1, the previous app, built with different technology and kept in the [`backup-v1-tauri`](https://github.com/DennisRom001/LumeQuota/tree/backup-v1-tauri) branch.
+
+To try the native version:
+
+- **Build it** with the steps [below](#build-from-source), or
+- **Download a test build** while signed in to GitHub: open the latest successful run in [Actions](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml) and get `lumequota-windows-x64`, `lumequota-linux-x64` or `lumequota-macos-arm64`. They are kept for 14 days.
+
+Test builds are not signed. On Windows, if SmartScreen appears, choose **More info → Run anyway**. If **Smart App Control** is turned on, Windows can block the app with no way to allow it. On Linux you need OpenSSL 3 (`libssl.so.3`).
+
+## Usage
+
+| Action | Result |
+|---|---|
+| Click the pill | Open or close the panel |
+| Drag the pill | Move it |
+| Click a provider | See its detail |
+| Icons in the panel header | Compare · projects · settings |
+| Drag an edge or corner of the panel | Resize it |
+| Tray icon menu | Show or hide the panel and the pill, or quit |
+
+`lumequota --ejemplo` opens the app with made-up data and does not read your logs.
+
+## Privacy
+
+- **Local only.** No account, no telemetry and no server.
+- From the logs it takes tokens, model, date, folder and session title. It does not keep or show the text of your conversations, and never touches credentials.
+- The only network request is the update check on GitHub Releases. You can turn it off in **Ajustes** (Settings). It tells you about a new version; it never downloads or installs anything.
+- Cursor: no session access, scraping or hidden endpoints.
+
+## Build from source
+
+You need stable [Rust](https://rustup.rs/), 1.92 or newer. On Linux you also need the OpenSSL development files.
+
+```bash
+git clone https://github.com/DennisRom001/LumeQuota.git
+cd LumeQuota
+cargo run --release
+```
+
+| Command | What it does |
+|---|---|
+| `cargo run --release -- --ejemplo` | Opens the app with made-up data |
+| `cargo test` | Runs the tests |
+| `cargo clippy --all-targets` | Checks the code |
+| `scripts/dk.sh <command>` | Runs a command in the Docker development image (`docker build -t lumequota-dev scripts`) |
+| `scripts/verificar.sh` | Formatting, tests, clippy for all three systems and licenses, in Docker |
+
+| Path | Contents |
+|---|---|
+| `src/registros.rs`, `src/precios.rs` | Claude Code log reader and public prices |
+| `src/datos.rs`, `src/modelo.rs`, `src/estimacion.rs` | Spending, providers and the Cursor cycle |
+| `src/app.rs` | Windows, tray and preferences |
+| `src/pildora.rs`, `src/panel.rs` and the other views | Interface |
+| `src/plataforma/`, `src/bandeja.rs` | Code specific to each system |
+
+## License
+
+[MIT](LICENSE) © 2026 DennisRom001. [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) typefaces (OFL 1.1; their texts are in `assets/fonts/`).
+
+LumeQuota is an independent project. It is not affiliated with, sponsored or endorsed by Anthropic (Claude), OpenAI (ChatGPT/Codex), Google (Gemini) or Anysphere (Cursor). All trademarks belong to their respective owners.

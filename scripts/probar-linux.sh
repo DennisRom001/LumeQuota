@@ -105,7 +105,7 @@ xdotool mousemove 170 300 click --repeat 15 --delay 40 5; espera
 import -window root /salida/real-detalle-final.png
 clic 35 84; clic 280 84; clic 250 125; import -window root /salida/real-sesiones.png
 kill $PID; wait $PID 2>/dev/null
-# Para el README: tema claro y detalle en dos columnas.
+# Tema claro y detalle en dos columnas.
 printf 'tema=claro\nactualizaciones=no\nx=8\ny=8\n' >"$CONF"
 abrir; clic 80 27; xdotool mousemove 1000 700; espera; import -window root /salida/real-claro.png
 kill $PID; wait $PID 2>/dev/null

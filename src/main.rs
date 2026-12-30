@@ -1,4 +1,4 @@
-//! LumeQuota 2: monitor nativo con iced dibujado por CPU.
+//! LumeQuota: monitor nativo con iced dibujado por CPU.
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
