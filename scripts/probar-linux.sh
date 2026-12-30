@@ -4,7 +4,7 @@
 set -uo pipefail
 BIN=${1:-/target/release/lumequota}
 export DISPLAY=:7 HOME=/tmp/casa XDG_CONFIG_HOME=/tmp/casa/.config
-CONF=$XDG_CONFIG_HOME/LumeQuota2/prototipo.conf
+CONF=$XDG_CONFIG_HOME/LumeQuota/preferencias.conf
 mkdir -p "$(dirname "$CONF")" /salida
 Xvfb :7 -screen 0 1280x800x24 >/dev/null 2>&1 &
 sleep 0.7
@@ -24,7 +24,9 @@ geo() { xdotool getwindowgeometry --shell "$1" | awk -F= '/^(X|Y|WIDTH|HEIGHT)=/
 clic() { xdotool mousemove "$1" "$2"; sleep 0.1; xdotool click 1; espera; }
 abrir() { "$BIN" ${MODO---ejemplo} 2>/tmp/err.log & PID=$!; espera 1.2; }
 
-printf 'tema=oscuro\nactualizaciones=no\n' >"$CONF"
+# Empieza con los ajustes de una alfa: deben pasar solos a la carpeta actual.
+ALFA=$XDG_CONFIG_HOME/LumeQuota2/prototipo.conf; mkdir -p "$(dirname "$ALFA")"
+printf 'tema=oscuro\nactualizaciones=no\n' >"$ALFA"
 abrir
 ok "ventanas al inicio" "$(cuantas)" 1
 P=$(ventanas); ok "posición inicial" "$(geo "$P")" "1118 8 154 38 "

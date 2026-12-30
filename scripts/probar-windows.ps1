@@ -68,7 +68,7 @@ $script:intentos = 0
 
 # La píldora empieza arriba a la derecha: 154x38 con margen de 8.
 $px = $area.Right - 162; $py = $area.Top + 8
-$conf = "$env:APPDATA\LumeQuota2\prototipo.conf"
+$conf = "$env:APPDATA\LumeQuota\preferencias.conf"
 # El primer arranque es en frío. Nadie toca el ratón
 # hasta haber medido cuándo aparece la píldora.
 $informe = foreach ($caso in 'claro-frio', 'oscuro') {

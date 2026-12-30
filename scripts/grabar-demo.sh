@@ -4,7 +4,7 @@
 set -euo pipefail
 BIN=${1:-/target/release/lumequota}; SALIDA=${2:-/salida/demo.gif}
 export DISPLAY=:7 HOME=/tmp/casa XDG_CONFIG_HOME=/tmp/casa/.config CLAUDE_CONFIG_DIR=/tmp/registros
-CONF=$XDG_CONFIG_HOME/LumeQuota2/prototipo.conf
+CONF=$XDG_CONFIG_HOME/LumeQuota/preferencias.conf
 CUADROS=$(mktemp -d); LISTA=(); N=0; X=560; Y=420
 mkdir -p "$(dirname "$CONF")"
 bash "$(dirname "$0")/registros-sinteticos.sh" "$CLAUDE_CONFIG_DIR"

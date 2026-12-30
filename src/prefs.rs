@@ -1,12 +1,15 @@
 //! Lo único que recuerda la app entre una sesión y otra.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
 use iced::{Point, Size};
 
 use crate::estimacion::Calibracion;
 use crate::tema::Preferencia;
+
+const ARCHIVO: &str = "LumeQuota/preferencias.conf";
+const ARCHIVO_ALFA: &str = "LumeQuota2/prototipo.conf";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Prefs {
@@ -32,14 +35,24 @@ impl Default for Prefs {
 
 impl Prefs {
     pub fn leer() -> Self {
-        archivo()
-            .and_then(|ruta| fs::read_to_string(ruta).ok())
+        base().map_or_else(Self::default, |b| Self::leer_en(&b))
+    }
+
+    /// Las primeras alfas guardaban en otra carpeta. Sus ajustes valen hasta que
+    /// se guarde algo en la actual.
+    fn leer_en(base: &Path) -> Self {
+        fs::read_to_string(base.join(ARCHIVO))
+            .or_else(|_| fs::read_to_string(base.join(ARCHIVO_ALFA)))
             .map(|texto| Self::interpretar(&texto))
             .unwrap_or_default()
     }
 
     pub fn guardar(&self) -> io::Result<()> {
-        let ruta = archivo().ok_or(io::ErrorKind::NotFound)?;
+        self.guardar_en(&base().ok_or(io::ErrorKind::NotFound)?)
+    }
+
+    fn guardar_en(&self, base: &Path) -> io::Result<()> {
+        let ruta = base.join(ARCHIVO);
         if let Some(carpeta) = ruta.parent() {
             fs::create_dir_all(carpeta)?;
         }
@@ -103,21 +116,20 @@ fn calibracion(texto: &str) -> Option<Calibracion> {
     partes.next().is_none().then_some(c)
 }
 
-fn archivo() -> Option<PathBuf> {
+/// Carpeta de configuración del usuario en cada sistema.
+fn base() -> Option<PathBuf> {
     let variable = |nombre| {
         env::var_os(nombre)
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
     };
-    let base = if cfg!(windows) {
+    if cfg!(windows) {
         variable("APPDATA")
     } else if cfg!(target_os = "macos") {
         variable("HOME").map(|h| h.join("Library/Application Support"))
     } else {
         variable("XDG_CONFIG_HOME").or_else(|| variable("HOME").map(|h| h.join(".config")))
-    }?;
-    // Carpeta propia para no tocar la configuración de la 1.x.
-    Some(base.join("LumeQuota2").join("prototipo.conf"))
+    }
 }
 
 #[cfg(test)]
@@ -145,6 +157,26 @@ mod pruebas {
                 }
             }
         }
+    }
+
+    #[test]
+    fn conserva_los_ajustes_de_las_primeras_alfas() {
+        let base = env::temp_dir().join(format!("lq-prefs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        assert_eq!(Prefs::leer_en(&base), Prefs::default());
+
+        let antiguo = base.join(ARCHIVO_ALFA);
+        fs::create_dir_all(antiguo.parent().unwrap()).unwrap();
+        fs::write(&antiguo, "tema=claro\nx=8\ny=9\n").unwrap();
+        let mut p = Prefs::leer_en(&base);
+        assert_eq!(p.posicion, Some(Point::new(8.0, 9.0)));
+
+        p.posicion = Some(Point::new(20.0, 30.0));
+        p.guardar_en(&base).unwrap();
+        assert_eq!(Prefs::leer_en(&base), p);
+        let intacto = fs::read_to_string(&antiguo).unwrap();
+        assert!(intacto.contains("x=8"));
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
