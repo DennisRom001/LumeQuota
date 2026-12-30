@@ -9,7 +9,7 @@
 [English](README.md) · **Español**
 
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-2e9e6b.svg)](LICENSE)
-[![Estado: alfa](https://img.shields.io/badge/estado-alfa-d9a441.svg)](#estado)
+[![Gratis, siempre](https://img.shields.io/badge/gratis-siempre-2e9e6b.svg)](#gratis-siempre)
 [![Plataformas: Windows · macOS · Linux](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-2e9e6b.svg)](#estado)
 [![CI](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml/badge.svg)](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml)
 [![Hecho con Rust e iced](https://img.shields.io/badge/hecho%20con-Rust%20%2B%20iced-2e9e6b.svg)](https://iced.rs)
@@ -20,17 +20,15 @@
 
 ---
 
-Haz clic en la píldora y mira cuánto te cuestan tus herramientas de IA: hoy, en 7 días y en 30, por modelo, proyecto y sesión. LumeQuota lee los registros que Claude Code ya guarda en tu equipo, así que no hay que iniciar sesión en nada. Es un único programa nativo escrito desde cero en Rust con [iced](https://iced.rs), sin Chromium, WebView2 ni Node.js.
+Un anillo por proveedor muestra cuánto llevas de la ventana de 5 horas. Haz clic en la píldora para ver tus límites y cuándo se restablecen, y en un proveedor para ver su costo estimado por día, modelo, proyecto y sesión. LumeQuota lee los registros que Claude Code ya guarda en tu equipo, así que no hay que iniciar sesión en nada. Es un único programa nativo escrito desde cero en Rust con [iced](https://iced.rs), sin Chromium, WebView2 ni Node.js.
 
 La demostración usa datos inventados.
 
 ## Estado
 
-LumeQuota está en fase alfa.
-
 | Proveedor | Qué muestra hoy |
 |---|---|
-| **Claude** | Uso real según los registros locales de Claude Code, con costo estimado |
+| **Claude** | Tokens y costo estimado según los registros locales de Claude Code. De los límites de 5 horas y semanal, solo cuándo se agotan y cuándo vuelven |
 | **Cursor** | Estimación manual a partir del porcentaje que copias de tu panel de Cursor |
 | **ChatGPT / Codex** | Todavía no disponible |
 | **Gemini** | Todavía no disponible |
@@ -40,6 +38,16 @@ LumeQuota está en fase alfa.
 | **Windows** (x64) | Pruebas automáticas de la interfaz en Windows Server 2025; también abierto en Windows 11 |
 | **Linux** (x86-64, X11, Ubuntu 22.04 o posterior) | Pruebas automáticas de la interfaz en Debian 12; instaladores probados en Ubuntu 22.04. En Wayland pasa por XWayland, sin probar |
 | **macOS 11+** (universal) | Pruebas automáticas en un Mac Intel: se instala, arranca y pasa las pruebas unitarias. Nadie la ha usado todavía ahí, y no se ha ejecutado en Apple silicon |
+
+## Gratis, siempre
+
+**LumeQuota es y será siempre 100 % gratuito, sin servicios de pago.** Es una regla del proyecto y se aplica a cualquier cambio:
+
+- Sin versiones de pago, suscripciones, anuncios ni funciones bloqueadas.
+- Sin servicios de pago para hacerla o distribuirla: ni certificados comerciales de Windows o macOS, ni API de pago.
+- Sin pedirte que contrates nada para usarla.
+
+Por eso los instaladores no llevan certificado comercial: es una decisión, no un descuido. En [Instalación](#instalación) está lo que verás la primera vez.
 
 ## Memoria
 
@@ -55,8 +63,9 @@ Memoria de trabajo medida en Windows Server 2025 con GitHub Actions; en otros eq
 
 ## Funciones
 
-- **Píldora flotante** con un ícono y un punto de estado por proveedor. Arrástrala adonde quieras: se pega a los bordes y recuerda su sitio.
-- **Costo** de hoy, 7 días y 30 días, con un gráfico diario.
+- **Píldora flotante** con un anillo alrededor de cada ícono que se llena con el uso de la ventana de 5 horas: verde, ámbar desde el 80 % y rojo desde el 95 %. Sin ese dato queda tenue. Arrástrala adonde quieras: se pega a los bordes y recuerda su sitio.
+- **Límites** en porcentaje, con su barra y su hora de reinicio. La vista principal no muestra dinero.
+- **Costo**, dentro del detalle de cada proveedor: de hoy, 7 días y 30 días, con un gráfico diario.
 - **Modelos:** tokens de entrada y salida, y qué parte del gasto es de cada uno.
 - **Caché:** aciertos, ahorro estimado y un control para simular otras tasas.
 - **Proyectos y sesiones** con su costo, tokens y última actividad.
@@ -67,11 +76,11 @@ Memoria de trabajo medida en Windows Server 2025 con GitHub Actions; en otros eq
 
 ## De dónde salen las cifras de Claude
 
-- LumeQuota lee `~/.claude/projects`, o `projects` dentro de `CLAUDE_CONFIG_DIR` si la tienes definida. Lee al iniciar, al abrir el panel y al pulsar **Actualizar**; después de la primera vez, solo lo nuevo.
+- LumeQuota lee `~/.claude/projects`, o `projects` dentro de `CLAUDE_CONFIG_DIR` si la tienes definida. Lee al iniciar, cada minuto, al abrir el panel y al pulsar **Actualizar**; después de la primera vez, solo lo nuevo.
 - Las entradas repetidas cuentan una vez, y los subagentes suman en su sesión.
 - El costo es una **estimación** con los [precios públicos de la API de Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), **no tu factura**. Si tienes una suscripción, es lo que habría costado ese mismo uso por la API.
 - Un modelo sin precio conocido suma sus tokens y aparece como **sin precio**.
-- Los límites de 5 horas y semanal no están en esos registros, así que LumeQuota no los muestra.
+- El **porcentaje** de los límites de 5 horas y semanal no está en esos registros. LumeQuota no lo inventa: muestra «Sin dato», y 100 % con su hora de reinicio cuando Claude Code anota que un límite se agotó.
 - Solo cuenta el uso de Claude Code en este equipo, no el de claude.ai ni el de otros dispositivos.
 
 ## Cómo funciona
@@ -83,7 +92,7 @@ Memoria de trabajo medida en Windows Server 2025 con GitHub Actions; en otros eq
 
 ## Instalación
 
-La 2.0 se publica como **pre-release**: busca `v2.0.0-alpha` en la [página de versiones](https://github.com/DennisRom001/LumeQuota/releases). La descarga estable sigue siendo la [1.6.1](https://github.com/DennisRom001/LumeQuota/releases/latest), una app anterior y distinta. Si la tienes, desinstálala primero: las dos se llaman igual.
+Descarga la [última versión](https://github.com/DennisRom001/LumeQuota/releases/latest). Si tienes la 1.6.1 o una anterior, desinstálala primero: es otra app con el mismo nombre.
 
 | Sistema | Archivo |
 |---|---|
@@ -91,7 +100,7 @@ La 2.0 se publica como **pre-release**: busca `v2.0.0-alpha` en la [página de v
 | **macOS 11+** (Apple silicon e Intel) | `LumeQuota_x.y.z_universal.dmg` |
 | **Linux** (x86-64, Ubuntu 22.04 o posterior) | `LumeQuota_x.y.z_amd64.AppImage` o `.deb` |
 
-LumeQuota aún no tiene certificado comercial de firma de código, así que Windows y macOS avisan la primera vez.
+LumeQuota no lleva certificado comercial de firma de código, para que el proyecto siga siendo [totalmente gratuito](#gratis-siempre). Por eso Windows y macOS avisan la primera vez.
 
 **Windows.** Si aparece SmartScreen, elige **Más información → Ejecutar de todas formas**. Con el **Control inteligente de aplicaciones** (Smart App Control) activado, Windows puede bloquear la app sin opción de permitirla.
 
@@ -117,7 +126,7 @@ Cada versión incluye `SHA256SUMS.txt` para comprobar la descarga. En Windows, c
 
 ## Actualizaciones
 
-LumeQuota consulta GitHub Releases al abrirse y avisa si hay una versión estable más nueva. No avisa de otras pre-releases, y nunca descarga ni instala nada: el botón abre la página de descarga. Los archivos que figuran en `latest.json` van firmados con la llave propia del proyecto; su parte pública está en `firma/lumequota.key.pub`. Esa firma no es un certificado de Windows.
+LumeQuota consulta GitHub Releases al abrirse y avisa si hay una versión estable más nueva. No avisa de las pre-releases, y nunca descarga ni instala nada: el botón abre la página de descarga. Los archivos que figuran en `latest.json` van firmados con la llave propia del proyecto; su parte pública está en `firma/lumequota.key.pub`. Esa firma no es un certificado de Windows.
 
 ## Uso
 
@@ -158,7 +167,7 @@ cargo run --release
 | `scripts/empaquetar.sh` | Crea los instaladores de este sistema en `target/packager/` (requiere `cargo install cargo-packager --version 0.11.8 --locked` y haber compilado en release) |
 | `scripts/verificar.sh` | Formato, pruebas, clippy para los tres sistemas y licencias, en Docker |
 
-Para publicar una versión, pon el número en `Cargo.toml`, escribe `RELEASE_NOTES.md` y sube una etiqueta igual, como `v2.0.0-alpha.1`. GitHub Actions compila, prueba, firma y publica; las etiquetas con `-alpha`, `-beta` o `-rc` salen como pre-release.
+Para publicar una versión, pon el número en `Cargo.toml`, escribe `RELEASE_NOTES.md` y sube una etiqueta igual, como `v2.0.0`. GitHub Actions compila, prueba, firma y publica; las etiquetas con `-alpha`, `-beta` o `-rc` salen como pre-release.
 
 | Ruta | Contenido |
 |---|---|

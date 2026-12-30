@@ -16,8 +16,8 @@ use memchr::memmem;
 use serde::Deserialize;
 
 use crate::datos::{Cache, Conexion, DIAS, Detalle, Modelo, Proyecto, Sesion, repartir};
-use crate::estimacion::{Dia, dia, dia_local};
-use crate::modelo::Proveedor;
+use crate::estimacion::{Dia, dia, dia_local, local};
+use crate::modelo::{Consumido, Limite, Periodo, Proveedor};
 use crate::precios::{self, Costo, Tokens};
 
 /// Sesiones recientes que se muestran de cada proyecto.
@@ -35,7 +35,19 @@ struct Linea {
     peticion: Option<String>,
     #[serde(rename = "customTitle")]
     titulo: Option<String>,
+    #[serde(rename = "quotaLimits")]
+    cuota: Option<Cuota>,
     message: Option<Mensaje>,
+}
+
+/// Aviso que Claude Code anota al chocar con un límite.
+#[derive(Deserialize)]
+struct Cuota {
+    status: Option<String>,
+    #[serde(rename = "rateLimitType")]
+    tipo: Option<String>,
+    #[serde(rename = "resetsAt")]
+    reinicia: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -118,6 +130,8 @@ pub struct Lector {
     vistas: HashSet<u64>,
     sesiones: HashMap<String, Origen>,
     sumas: HashMap<Clave, Suma>,
+    /// Cuándo se reinicia cada límite agotado: 5 horas y semanal.
+    agotados: [Option<i64>; 2],
 }
 
 /// Carpeta de registros de Claude Code.
@@ -143,6 +157,7 @@ impl Lector {
             vistas: HashSet::new(),
             sesiones: HashMap::new(),
             sumas: HashMap::new(),
+            agotados: [None; 2],
         }
     }
 
@@ -226,6 +241,19 @@ impl Lector {
         }
         if l.tipo != "assistant" {
             return;
+        }
+        if let Some(Cuota {
+            status: Some(estado),
+            tipo: Some(tipo),
+            reinicia,
+        }) = l.cuota
+            && estado == "rejected"
+        {
+            match tipo.as_str() {
+                "five_hour" => self.agotados[0] = self.agotados[0].max(reinicia),
+                "seven_day" => self.agotados[1] = self.agotados[1].max(reinicia),
+                _ => {}
+            }
         }
         // Una sesión puede cambiar de carpeta: vale la que da nombre al proyecto.
         if let Some(cwd) = l.cwd {
@@ -324,6 +352,7 @@ impl Lector {
         Detalle {
             proveedor: Proveedor::Claude,
             conexion: Conexion::Local,
+            limites: self.limites(ahora),
             diario,
             cache: (total.recibidos > 0).then(|| Cache {
                 real,
@@ -334,6 +363,21 @@ impl Lector {
             modelos,
             proyectos,
         }
+    }
+
+    /// Los registros no dicen el porcentaje en curso; solo cuándo se agotó.
+    fn limites(&self, ahora: i64) -> Vec<Limite> {
+        [Periodo::Corto, Periodo::Semanal]
+            .into_iter()
+            .zip(self.agotados)
+            .map(|(periodo, agotado)| Limite {
+                periodo,
+                consumido: agotado.filter(|r| *r > ahora).map(|r| Consumido {
+                    porcentaje: 100,
+                    reinicia: local(r),
+                }),
+            })
+            .collect()
     }
 
     fn proyecto(&self, carpeta: &str, g: Grupo<'_>, costo: u32, hoy: u32, ahora: i64) -> Proyecto {
@@ -580,6 +624,33 @@ mod pruebas {
         let tokens: u64 = d.proyectos.iter().map(|p| p.tokens).sum();
         assert_eq!(tokens, d.tokens());
         assert_eq!(d.cache.unwrap().aciertos, 80);
+    }
+
+    #[test]
+    fn un_limite_agotado_se_ve_hasta_que_se_reinicia() {
+        let c = Carpeta::nueva();
+        let ahora = instante(AHORA).unwrap();
+        let aviso = |estado: &str, tipo: &str, reinicia: i64| {
+            format!(
+                r#"{{"type":"assistant","quotaLimits":{{"status":"{estado}","resetsAt":{reinicia},"rateLimitType":"{tipo}"}},"message":{{"model":"<synthetic>"}}}}"#
+            ) + "\n"
+        };
+        c.anadir(
+            "-x-tienda/s1.jsonl",
+            &aviso("allowed", "seven_day", ahora + 60),
+        );
+        let mut l = Lector::nuevo(c.0.clone());
+        let porcentajes = |d: Detalle| -> Vec<_> {
+            let uso = |l: Limite| l.consumido.map(|c| c.porcentaje);
+            d.limites.into_iter().map(uso).collect()
+        };
+        assert_eq!(porcentajes(leer(&mut l)), [None, None]);
+        c.anadir(
+            "-x-tienda/s1.jsonl",
+            &aviso("rejected", "five_hour", ahora + 60),
+        );
+        assert_eq!(porcentajes(leer(&mut l)), [Some(100), None]);
+        assert_eq!(porcentajes(l.leer(ahora + 60).unwrap()), [None, None]);
     }
 
     #[test]

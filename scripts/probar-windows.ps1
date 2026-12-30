@@ -102,8 +102,8 @@ $informe = foreach ($caso in 'claro-frio', 'oscuro') {
     # Estirar por la esquina inferior izquierda y ver un detalle en dos columnas.
     $x0 = $px - 182; $y0 = $py + 46
     Ir ($px + 77) ($py + 19); Boton 2; Boton 4; Esperar 1
-    Mover ($x0 + 3) ($y0 + 377); Esperar 0.2; Boton 2; Esperar 0.3
-    foreach ($i in 1..20) { Mover ($x0 + 3 - $i * 20) ($y0 + 377 + $i * 11); Esperar 0.03 }
+    Mover ($x0 + 3) ($y0 + 523); Esperar 0.2; Boton 2; Esperar 0.3
+    foreach ($i in 1..20) { Mover ($x0 + 3 - $i * 20) ($y0 + 523 + [int]($i * 3.7)); Esperar 0.03 }
     Boton 4; Esperar 1
     Capturar "$caso-5-ancho"
     foreach ($e in ($x0 - 400), ($px + 153)) {

@@ -9,7 +9,7 @@
 **English** · [Español](README.es.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2e9e6b.svg)](LICENSE)
-[![Status: alpha](https://img.shields.io/badge/status-alpha-d9a441.svg)](#status)
+[![Free, always](https://img.shields.io/badge/free-always-2e9e6b.svg)](#free-always)
 [![Platforms: Windows · macOS · Linux](https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-2e9e6b.svg)](#status)
 [![CI](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml/badge.svg)](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml)
 [![Built with Rust and iced](https://img.shields.io/badge/built%20with-Rust%20%2B%20iced-2e9e6b.svg)](https://iced.rs)
@@ -20,17 +20,15 @@
 
 ---
 
-Click the pill and see what your AI tools are costing you: today, over 7 days and over 30, by model, project and session. LumeQuota reads the logs Claude Code already keeps on your computer, so there is nothing to sign in to. It is a single native program written from scratch in Rust with [iced](https://iced.rs), with no Chromium, WebView2 or Node.js inside.
+A ring around each provider shows how much of its 5-hour window you have used. Click the pill to see your limits and when they reset, and click a provider to see its estimated cost by day, model, project and session. LumeQuota reads the logs Claude Code already keeps on your computer, so there is nothing to sign in to. It is a single native program written from scratch in Rust with [iced](https://iced.rs), with no Chromium, WebView2 or Node.js inside.
 
 The interface is currently in Spanish. The demo uses made-up data.
 
 ## Status
 
-LumeQuota is in alpha.
-
 | Provider | What it shows today |
 |---|---|
-| **Claude** | Real usage from Claude Code's local logs, with estimated cost |
+| **Claude** | Tokens and estimated cost from Claude Code's local logs. For the 5-hour and weekly limits, only when they run out and when they come back |
 | **Cursor** | A manual estimate from the percentage you copy from your Cursor dashboard |
 | **ChatGPT / Codex** | Not available yet |
 | **Gemini** | Not available yet |
@@ -40,6 +38,16 @@ LumeQuota is in alpha.
 | **Windows** (x64) | Automated interface tests on Windows Server 2025; also opened on Windows 11 |
 | **Linux** (x86-64, X11, Ubuntu 22.04 or newer) | Automated interface tests on Debian 12; installers tested on Ubuntu 22.04. Wayland goes through XWayland and is untested |
 | **macOS 11+** (universal) | Automated tests on an Intel Mac: it installs, starts and passes the unit tests. Nobody has used it there yet, and it has not been run on Apple silicon |
+
+## Free, always
+
+**LumeQuota is and will always be 100 % free, with no paid services.** This is a project rule and applies to every change:
+
+- No paid versions, subscriptions, ads or locked features.
+- No paid services to build or distribute it: no commercial Windows or macOS certificates and no paid APIs.
+- It never asks you to buy anything in order to use it.
+
+That is why the installers carry no commercial certificate: it is a decision, not an oversight. [Installation](#installation) explains what you will see the first time.
 
 ## Memory
 
@@ -55,8 +63,9 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 
 ## Features
 
-- **Floating pill** with one icon and a status dot per provider. Drag it anywhere: it snaps to the edges and remembers its place.
-- **Cost** for today, 7 days and 30 days, with a daily chart.
+- **Floating pill** with a ring around each icon that fills with your use of the 5-hour window: green, amber from 80 % and red from 95 %. Without that figure it stays faint. Drag it anywhere: it snaps to the edges and remembers its place.
+- **Limits** as percentages, with a bar and the time they reset. The main view shows no money.
+- **Cost**, inside each provider's detail: for today, 7 days and 30 days, with a daily chart.
 - **Models:** tokens in and out, and each model's share of the spending.
 - **Cache:** hit rate, estimated savings and a slider to simulate other rates.
 - **Projects and sessions** with their cost, tokens and last activity.
@@ -67,11 +76,11 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 
 ## How the Claude figures work
 
-- LumeQuota reads `~/.claude/projects`, or `projects` inside `CLAUDE_CONFIG_DIR` if you set it. It reads when the app starts, when you open the panel and when you click **Actualizar** (Refresh), and after the first time only what is new.
+- LumeQuota reads `~/.claude/projects`, or `projects` inside `CLAUDE_CONFIG_DIR` if you set it. It reads when the app starts, every minute, when you open the panel and when you click **Actualizar** (Refresh), and after the first time only what is new.
 - Repeated entries are counted once, and subagents count towards their session.
 - The cost is an **estimate** at [Anthropic's public API prices](https://platform.claude.com/docs/en/about-claude/pricing), **not your bill**. If you have a subscription, it is what the same usage would have cost through the API.
 - A model with no known price adds its tokens and is marked **sin precio** (no price).
-- The 5-hour and weekly limits are not in those logs, so LumeQuota does not show them.
+- The **percentage** of the 5-hour and weekly limits is not in those logs. LumeQuota does not make it up: it shows "Sin dato" (no data), and 100 % with the reset time when Claude Code records that a limit ran out.
 - Only Claude Code usage on this computer is counted, not claude.ai or other devices.
 
 ## How it works
@@ -83,7 +92,7 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 
 ## Installation
 
-Version 2.0 is published as a **pre-release**: look for `v2.0.0-alpha` on the [releases page](https://github.com/DennisRom001/LumeQuota/releases). The stable download is still [1.6.1](https://github.com/DennisRom001/LumeQuota/releases/latest), a different, earlier app. If you have it, uninstall it first: both share the same name.
+Download the [latest version](https://github.com/DennisRom001/LumeQuota/releases/latest). If you have 1.6.1 or older, uninstall it first: it is a different app with the same name.
 
 | System | File |
 |---|---|
@@ -91,7 +100,7 @@ Version 2.0 is published as a **pre-release**: look for `v2.0.0-alpha` on the [r
 | **macOS 11+** (Apple silicon and Intel) | `LumeQuota_x.y.z_universal.dmg` |
 | **Linux** (x86-64, Ubuntu 22.04 or newer) | `LumeQuota_x.y.z_amd64.AppImage` or `.deb` |
 
-LumeQuota has no commercial code-signing certificate yet, so Windows and macOS warn you the first time.
+LumeQuota has no commercial code-signing certificate, so that the project stays [completely free](#free-always). That is why Windows and macOS warn you the first time.
 
 **Windows.** If SmartScreen appears, choose **More info → Run anyway**. If **Smart App Control** is turned on, Windows can block the app with no way to allow it.
 
@@ -117,7 +126,7 @@ Every release includes `SHA256SUMS.txt` to check your download. On Windows, comp
 
 ## Updates
 
-LumeQuota checks GitHub Releases when it opens and tells you if there is a newer stable version. It does not announce other pre-releases, and it never downloads or installs anything: the button opens the download page. The files listed in `latest.json` are signed with the project's own key; its public half is in `firma/lumequota.key.pub`. That signature is not a Windows certificate.
+LumeQuota checks GitHub Releases when it opens and tells you if there is a newer stable version. It does not announce pre-releases, and it never downloads or installs anything: the button opens the download page. The files listed in `latest.json` are signed with the project's own key; its public half is in `firma/lumequota.key.pub`. That signature is not a Windows certificate.
 
 ## Usage
 
@@ -158,7 +167,7 @@ cargo run --release
 | `scripts/empaquetar.sh` | Builds this system's installers in `target/packager/` (needs `cargo install cargo-packager --version 0.11.8 --locked` and a release build) |
 | `scripts/verificar.sh` | Formatting, tests, clippy for all three systems and licenses, in Docker |
 
-To release a version, set the number in `Cargo.toml`, write `RELEASE_NOTES.md` and push a matching tag such as `v2.0.0-alpha.1`. GitHub Actions builds, tests, signs and publishes it; tags with `-alpha`, `-beta` or `-rc` come out as pre-releases.
+To release a version, set the number in `Cargo.toml`, write `RELEASE_NOTES.md` and push a matching tag such as `v2.0.0`. GitHub Actions builds, tests, signs and publishes it; tags with `-alpha`, `-beta` or `-rc` come out as pre-releases.
 
 | Path | Contents |
 |---|---|

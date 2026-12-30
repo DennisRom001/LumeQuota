@@ -144,13 +144,18 @@ fn fecha(numero: Dia) -> (i64, i64, i64) {
     (ano, mes, numero - dia(ano, mes, 1) + 1)
 }
 
+/// Día del calendario local de un instante, en segundos desde 1970.
+pub fn dia_local(segundos: i64) -> Dia {
+    local(segundos).div_euclid(86_400)
+}
+
 pub fn hoy() -> Dia {
     dia_local(crate::registros::ahora())
 }
 
-/// Día del calendario local de un instante, en segundos desde 1970.
+/// Los segundos desde 1970 que marcaría un reloj con la hora local.
 #[cfg(windows)]
-pub fn dia_local(segundos: i64) -> Dia {
+pub fn local(segundos: i64) -> i64 {
     use windows_sys::Win32::Foundation::SYSTEMTIME;
     use windows_sys::Win32::System::Time::SystemTimeToTzSpecificLocalTime;
     let utc = segundos.div_euclid(86_400);
@@ -167,13 +172,15 @@ pub fn dia_local(segundos: i64) -> Dia {
     let mut l = SYSTEMTIME::default();
     // SAFETY: `t` y `l` son válidos; nulo significa la zona horaria del equipo.
     if unsafe { SystemTimeToTzSpecificLocalTime(std::ptr::null(), &t, &mut l) } == 0 {
-        return utc;
+        return segundos;
     }
-    dia(l.wYear.into(), l.wMonth.into(), l.wDay.into())
+    dia(l.wYear.into(), l.wMonth.into(), l.wDay.into()) * 86_400
+        + i64::from(l.wHour) * 3_600
+        + i64::from(l.wMinute) * 60
 }
 
 #[cfg(unix)]
-pub fn dia_local(segundos: i64) -> Dia {
+pub fn local(segundos: i64) -> i64 {
     let segundos = segundos as libc::time_t;
     // SAFETY: `localtime_r` escribe en `t`, válido durante la llamada; ceros
     // son un `tm` correcto.
@@ -186,7 +193,9 @@ pub fn dia_local(segundos: i64) -> Dia {
         i64::from(t.tm_year) + 1900,
         i64::from(t.tm_mon) + 1,
         t.tm_mday.into(),
-    )
+    ) * 86_400
+        + i64::from(t.tm_hour) * 3_600
+        + i64::from(t.tm_min) * 60
 }
 
 #[cfg(test)]

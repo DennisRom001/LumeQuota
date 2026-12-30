@@ -1,12 +1,18 @@
 //! Píldora flotante dibujada en una ventana transparente de iced.
 
+use std::f32::consts::{FRAC_PI_2, TAU};
+
 use iced::advanced::svg::Svg;
+use iced::widget::canvas::path::Arc;
+use iced::widget::canvas::{LineCap, Stroke};
 use iced::widget::{Action, canvas};
-use iced::{Color, Element, Event, Fill, Point, Rectangle, Renderer, Size, Theme, mouse, window};
+use iced::{
+    Color, Element, Event, Fill, Point, Radians, Rectangle, Renderer, Size, Theme, mouse, window,
+};
 
 use crate::gesto::{self, Fin, Gesto};
 use crate::iconos;
-use crate::modelo::{Cuenta, Estado};
+use crate::modelo::Cuenta;
 use crate::plataforma;
 use crate::tema::Paleta;
 
@@ -15,9 +21,10 @@ pub mod medidas {
     pub const CELDA: f32 = 34.0;
     pub const RELLENO: f32 = 9.0;
     pub const ALTO: f32 = 38.0;
-    pub const ICONO: f32 = 20.0;
-    pub const PUNTO: f32 = 3.0;
-    pub const HALO: f32 = 1.75;
+    pub const ICONO: f32 = 16.0;
+    /// Radio y grosor del anillo que rodea cada ícono.
+    pub const RADIO: f32 = 13.5;
+    pub const TRAZO: f32 = 2.25;
     pub const ANCHO: f32 = CELDA * 4.0 + RELLENO * 2.0;
 
     /// Esquina superior izquierda del ícono `i`.
@@ -26,10 +33,10 @@ pub mod medidas {
         (x, (ALTO - ICONO) / 2.0)
     }
 
-    /// Centro del punto de estado del ícono `i`.
-    pub fn punto(i: usize) -> (f32, f32) {
+    /// Centro del ícono `i` y de su anillo.
+    pub fn centro(i: usize) -> (f32, f32) {
         let (x, y) = icono(i);
-        (x + ICONO + 0.5, y + 0.5)
+        (x + ICONO / 2.0, y + ICONO / 2.0)
     }
 }
 
@@ -147,19 +154,38 @@ impl canvas::Program<Aviso> for Pildora<'_> {
         marco.fill(&capsula(1.0), p.fondo);
 
         for (i, cuenta) in self.cuentas.iter().enumerate() {
-            let estado = cuenta.estado();
             let (x, y) = icono(i);
             marco.draw_svg(
                 Rectangle::new(Point::new(x, y), Size::new(ICONO, ICONO)),
-                Svg::new(iconos::iced(iconos::de(cuenta.proveedor))).color(tinta(p, estado)),
+                Svg::new(iconos::iced(iconos::de(cuenta.proveedor))).color(tinta(p, cuenta)),
             );
-            let (x, y) = punto(i);
+            let (x, y) = centro(i);
             let centro = Point::new(x, y);
-            let disco = |radio| canvas::Path::circle(centro, radio);
-            marco.fill(&disco(PUNTO + HALO), p.fondo);
-            marco.fill(&disco(PUNTO), p.de_estado(estado));
-            if estado == Estado::Inactivo {
-                marco.fill(&disco(PUNTO - 1.25), p.fondo);
+            let trazo = |color| {
+                Stroke::default()
+                    .with_color(color)
+                    .with_width(TRAZO)
+                    .with_line_cap(LineCap::Round)
+            };
+            let circulo = canvas::Path::circle(centro, RADIO);
+            match cuenta.corto() {
+                None => marco.stroke(&circulo, trazo(p.pista.scale_alpha(0.6))),
+                Some(uso @ 100..) => marco.stroke(&circulo, trazo(p.de_uso(uso))),
+                Some(uso) => {
+                    marco.stroke(&circulo, trazo(p.pista));
+                    if uso > 0 {
+                        // Empieza arriba y avanza como un reloj.
+                        let arco = canvas::Path::new(|b| {
+                            b.arc(Arc {
+                                center: centro,
+                                radius: RADIO,
+                                start_angle: Radians(-FRAC_PI_2),
+                                end_angle: Radians(TAU * f32::from(uso) / 100.0 - FRAC_PI_2),
+                            });
+                        });
+                        marco.stroke(&arco, trazo(p.de_uso(uso)));
+                    }
+                }
             }
         }
         vec![marco.into_geometry()]
@@ -192,9 +218,10 @@ impl Seguimiento {
 }
 
 /// Un proveedor inactivo también atenúa su ícono.
-pub fn tinta(paleta: &Paleta, estado: Estado) -> Color {
-    match estado {
-        Estado::Inactivo => paleta.gris,
-        _ => paleta.texto,
+pub fn tinta(paleta: &Paleta, cuenta: &Cuenta) -> Color {
+    if cuenta.activa() {
+        paleta.texto
+    } else {
+        paleta.gris
     }
 }

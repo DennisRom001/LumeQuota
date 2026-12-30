@@ -5,8 +5,8 @@ use iced::{Center, Element, Fill, Point, Rectangle, Renderer, Theme, mouse};
 
 use crate::componentes::*;
 use crate::datos::{Cache, Conexion, DIAS, Detalle, Proyecto, abreviar, dinero, hace, porcentajes};
-use crate::modelo::Proveedor;
-use crate::panel::{Aviso, Contexto, Seccion};
+use crate::modelo::{Cuenta, Proveedor};
+use crate::panel::{Aviso, Contexto, SIN_DATO, Seccion};
 use crate::proyectos::plural;
 use crate::tema::{INTER_FUERTE, MONO, Paleta};
 
@@ -54,11 +54,10 @@ fn estado<'a>(c: Contexto<'a>, d: &'a Detalle) -> Element<'a, Aviso> {
         .align_y(Center),
     );
     let cuenta = c.cuentas.iter().find(|x| x.proveedor == d.proveedor);
-    if let Some((cuenta, uso)) = cuenta.and_then(|x| Some((x, x.uso()?))) {
-        let color = p.de_estado(cuenta.estado());
-        contenido = contenido
-            .push(dato(uso.detalle(), format!("{}%", uso.porcentaje), color))
-            .push(medidor(uso.porcentaje, color, p));
+    if let Some(uso) = cuenta.and_then(Cuenta::uso) {
+        for l in &uso.limites {
+            contenido = contenido.push(limite(l, SIN_DATO, c.hoy, p));
+        }
     }
     let accion = match d.conexion {
         Conexion::SinSesion => Some(pulsador("Conectar", Some(Aviso::Conectar), p)),
@@ -88,8 +87,8 @@ fn estado<'a>(c: Contexto<'a>, d: &'a Detalle) -> Element<'a, Aviso> {
     if d.conexion == Conexion::Local {
         contenido = contenido.push(nota(
             "Costo estimado con los tokens que registra Claude Code en este equipo y los precios \
-             públicos de la API; no es tu factura. Los registros no incluyen los límites de 5 h \
-             ni semanal.",
+             públicos de la API; no es tu factura. Los registros solo dicen cuánto llevas de un \
+             límite cuando ya se agotó.",
             p,
         ));
     }

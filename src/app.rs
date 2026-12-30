@@ -1,5 +1,7 @@
 //! Coordina píldora, panel, bandeja y preferencias.
 
+use std::time::Duration;
+
 use iced::futures::channel::mpsc;
 use iced::widget::operation::{self, AbsoluteOffset};
 use iced::window::{self, Id, Level, Position};
@@ -36,6 +38,8 @@ pub enum Mensaje {
     /// Vuelve el lector, que recuerda hasta dónde leyó.
     Leido(Box<Lector>, Option<Detalle>),
     Redimensionada(Id, Size),
+    /// Toca releer los registros, para que el anillo no se quede atrás.
+    Minuto,
 }
 
 pub struct App {
@@ -173,6 +177,7 @@ impl App {
                 self.estimar();
                 Task::none()
             }
+            Mensaje::Minuto => self.leer(),
             Mensaje::Version(estado) => {
                 self.version = estado;
                 Task::none()
@@ -204,6 +209,7 @@ impl App {
             window::close_events().map(Mensaje::Cerrada),
             window::resize_events().map(|(id, t)| Mensaje::Redimensionada(id, t)),
             system::theme_changes().map(Mensaje::TemaSistema),
+            iced::time::every(Duration::from_secs(60)).map(|_| Mensaje::Minuto),
         ])
     }
 
@@ -351,7 +357,7 @@ impl App {
     fn estimar(&mut self) {
         self.hoy = estimacion::hoy();
         self.cuentas = if self.ejemplo {
-            modelo::ejemplo()
+            modelo::ejemplo(self.hoy)
         } else {
             self.datos.iter().map(Cuenta::de).collect()
         };
@@ -361,7 +367,7 @@ impl App {
             .iter_mut()
             .find(|c| c.proveedor == Proveedor::Cursor);
         if let Some((cuenta, resumen)) = cursor.zip(resumen) {
-            cuenta.estimar(&resumen);
+            cuenta.estimar(&resumen, self.hoy);
         }
     }
 

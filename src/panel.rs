@@ -6,28 +6,31 @@ use iced::widget::{Column, button, column, container, mouse_area, row, scrollabl
 use iced::{Center, Element, Fill, Size, Theme, mouse, window};
 
 use crate::actualizaciones::Estado;
-use crate::componentes::{barra, boton, caja, dibujo, icono_boton, medidor, pulsador};
-use crate::datos::{Detalle, dinero};
+use crate::componentes::{barra, boton, caja, dibujo, icono_boton, limite, pulsador};
+use crate::datos::Detalle;
 use crate::enlaces::Enlace;
 use crate::estimacion::{Campos, Dia};
 use crate::iconos;
-use crate::modelo::{Cuenta, Proveedor, Sesion, Uso};
+use crate::modelo::{Cuenta, Limite, Periodo, Proveedor, Sesion};
 use crate::pildora::tinta;
 use crate::prefs::Prefs;
-use crate::tema::{INTER_FUERTE, MONO, Paleta, Preferencia};
+use crate::tema::{INTER_FUERTE, Paleta, Preferencia};
 use crate::{ajustes, comparar, detalle, proyectos};
 
 const ANCHO: f32 = 336.0;
 const MARGEN: f32 = 12.0;
 const HUECO: f32 = 8.0;
 const CABECERA: f32 = 36.0;
-const TARJETA: f32 = 80.0;
+/// Una tarjeta con límites: lo fijo y lo que añade cada uno.
+const TARJETA: f32 = 42.0;
+const LIMITE: f32 = 52.0;
 const SIN_SESION: f32 = 48.0;
 /// Desde este ancho caben dos columnas tan cómodas como la compacta.
 const DOS_COLUMNAS: f32 = 640.0;
 /// Zonas invisibles para estirar la ventana.
 const AGARRE: f32 = 5.0;
 const AGARRE_ESQUINA: f32 = 14.0;
+pub const SIN_DATO: &str = "Sin dato: Claude Code no lo guarda en el equipo";
 pub const CONTENIDO: &str = "contenido";
 
 /// En macOS lo recorta la capa nativa, porque softbuffer pinta sin alfa.
@@ -125,14 +128,23 @@ pub fn tamano(cuentas: &[Cuenta]) -> Size {
     Size::new(ANCHO, MARGEN * 2.0 + CABECERA + tarjetas)
 }
 
+/// Límites de Claude mientras no se sabe nada de ellos.
+pub const SIN_LEER: [Limite; 2] = [
+    Limite {
+        periodo: Periodo::Corto,
+        consumido: None,
+    },
+    Limite {
+        periodo: Periodo::Semanal,
+        consumido: None,
+    },
+];
+
 fn alto(cuenta: &Cuenta) -> f32 {
-    match cuenta.sesion {
+    match &cuenta.sesion {
+        Sesion::Inactiva(uso) | Sesion::Activa(uso) => TARJETA + LIMITE * uso.limites.len() as f32,
         // Las de Claude miden lo mismo: pueden cambiar con el panel abierto.
-        Sesion::Inactiva(_)
-        | Sesion::Activa(_)
-        | Sesion::Leyendo
-        | Sesion::Local { .. }
-        | Sesion::SinRegistros => TARJETA,
+        Sesion::Leyendo | Sesion::SinRegistros => TARJETA + LIMITE * SIN_LEER.len() as f32,
         Sesion::Ausente | Sesion::SinCalibrar | Sesion::NoDisponible => SIN_SESION,
     }
 }
@@ -166,15 +178,9 @@ pub fn vista(c: Contexto<'_>) -> Element<'_, Aviso> {
     stack![marco, agarres()].into()
 }
 
-/// Las tarjetas de proveedor; con dos columnas también cabe un resumen.
+/// Las tarjetas de proveedor. Aquí no se muestra dinero: va en el detalle.
 fn inicio(c: Contexto<'_>) -> Vec<Element<'_, Aviso>> {
-    let mut lista: Vec<_> = c.cuentas.iter().map(|x| tarjeta(x, c.p)).collect();
-    if c.ancho >= DOS_COLUMNAS {
-        lista.extend(comparar::tarjetas(c));
-        let proyectos = c.datos.iter().flat_map(|d| &d.proyectos);
-        lista.push(detalle::proyectos(proyectos, None, c.p));
-    }
-    lista
+    c.cuentas.iter().map(|x| tarjeta(x, c.hoy, c.p)).collect()
 }
 
 /// Una columna o, si hay ancho, dos: impares a la derecha.
@@ -225,29 +231,26 @@ fn cabecera<'a>(titulo: &'a str, c: Contexto<'a>) -> Element<'a, Aviso> {
     fila.height(CABECERA).align_y(Center).into()
 }
 
-fn tarjeta<'a>(cuenta: &'a Cuenta, p: &'static Paleta) -> Element<'a, Aviso> {
+fn tarjeta<'a>(cuenta: &'a Cuenta, hoy: Dia, p: &'static Paleta) -> Element<'a, Aviso> {
     let nombre = cuenta.proveedor.nombre();
     let contenido = match &cuenta.sesion {
-        Sesion::Inactiva(uso) | Sesion::Activa(uso) => con_uso(cuenta, uso, p),
-        Sesion::Local { hoy, semana } => local(
+        Sesion::Inactiva(uso) | Sesion::Activa(uso) => {
+            con_limites(cuenta, uso.plan, &uso.limites, SIN_DATO, hoy, p)
+        }
+        Sesion::Leyendo => con_limites(
             cuenta,
-            dinero(*hoy),
-            "Hoy, estimado a precio de API",
-            format!("7d · {}", dinero(*semana)),
-            p,
-        ),
-        Sesion::Leyendo => local(
-            cuenta,
-            String::new(),
+            "Claude Code",
+            &SIN_LEER,
             "Leyendo registros…",
-            String::new(),
+            hoy,
             p,
         ),
-        Sesion::SinRegistros => local(
+        Sesion::SinRegistros => con_limites(
             cuenta,
-            String::new(),
+            "Claude Code",
+            &SIN_LEER,
             "Sin registros de Claude Code en este equipo",
-            String::new(),
+            hoy,
             p,
         ),
         Sesion::Ausente => sin_uso(
@@ -292,62 +295,27 @@ fn tarjeta<'a>(cuenta: &'a Cuenta, p: &'static Paleta) -> Element<'a, Aviso> {
         .into()
 }
 
-fn con_uso<'a>(cuenta: &'a Cuenta, uso: &'a Uso, p: &'static Paleta) -> Element<'a, Aviso> {
-    let estado = cuenta.estado();
-    let color = p.de_estado(estado);
-    column![
-        row![
-            dibujo(iconos::de(cuenta.proveedor), 18.0, tinta(p, estado)),
-            text(cuenta.proveedor.nombre()).size(14).font(INTER_FUERTE),
-            text!("· {}", uso.plan).size(14).color(p.secundario),
-            space().width(Fill),
-            text!("{}%", uso.porcentaje)
-                .size(14)
-                .font(MONO)
-                .color(color),
-        ]
-        .spacing(6)
-        .align_y(Center),
-        medidor(uso.porcentaje, color, p),
-        row![
-            text(uso.detalle()).size(12).color(p.secundario),
-            space().width(Fill),
-            text(uso.semanal.map_or(String::new(), |s| format!("7d · {s}%")))
-                .size(12)
-                .font(MONO)
-                .color(p.secundario),
-        ],
-    ]
-    .spacing(7)
-    .into()
-}
-
-/// Costo leído del equipo: sin porcentaje, porque los registros no lo traen.
-fn local<'a>(
+fn con_limites<'a>(
     cuenta: &'a Cuenta,
-    cifra: String,
-    detalle: &'a str,
-    semana: String,
+    plan: &'a str,
+    limites: &[Limite],
+    sin_dato: &'a str,
+    hoy: Dia,
     p: &'static Paleta,
 ) -> Element<'a, Aviso> {
-    column![
-        row![
-            dibujo(iconos::de(cuenta.proveedor), 18.0, p.texto),
-            text(cuenta.proveedor.nombre()).size(14).font(INTER_FUERTE),
-            text("· Claude Code").size(14).color(p.secundario),
-            space().width(Fill),
-            text(cifra).size(14).font(MONO),
-        ]
-        .spacing(6)
-        .align_y(Center),
-        row![
-            text(detalle).size(12).color(p.secundario),
-            space().width(Fill),
-            text(semana).size(12).font(MONO).color(p.secundario),
-        ],
+    let titulo = row![
+        dibujo(iconos::de(cuenta.proveedor), 18.0, tinta(p, cuenta)),
+        text(cuenta.proveedor.nombre()).size(14).font(INTER_FUERTE),
+        text!("· {plan}").size(14).color(p.secundario),
     ]
-    .spacing(9)
-    .into()
+    .spacing(6)
+    .align_y(Center);
+    limites
+        .iter()
+        .fold(column![titulo].spacing(10), |c, l| {
+            c.push(limite(l, sin_dato, hoy, p))
+        })
+        .into()
 }
 
 fn sin_uso<'a>(
@@ -417,8 +385,9 @@ mod pruebas {
 
     #[test]
     fn el_alto_suma_una_tarjeta_por_proveedor() {
-        let c = ejemplo();
-        assert_eq!(tamano(&c).height, 24.0 + 36.0 + 3.0 * 88.0 + 56.0);
+        let c = ejemplo(20_000);
+        let tarjetas = 2.0 * 154.0 + 56.0 + 102.0;
+        assert_eq!(tamano(&c).height, 24.0 + 36.0 + tarjetas);
     }
 
     #[test]

@@ -47,7 +47,7 @@ ok "arrastrar no abre el panel" "$(cuantas)" 1
 arrastrar 640 400 92 700
 ok "imán a la izquierda" "$(geo "$P")" "8 681 154 38 "
 clic 80 700
-ok "panel encima si no cabe debajo" "$(for w in $(ventanas); do [ "$w" = "$P" ] || geo "$w"; done)" "8 293 336 380 "
+ok "panel encima si no cabe debajo" "$(for w in $(ventanas); do [ "$w" = "$P" ] || geo "$w"; done)" "8 147 336 526 "
 import -window root /salida/panel-encima.png
 kill $PID; wait $PID 2>/dev/null
 ok "posición guardada" "$(tr '\n' ' ' <"$CONF")" "tema=oscuro actualizaciones=no x=8 y=681 "
@@ -57,12 +57,12 @@ abrir
 ok "recuerda la posición" "$(geo "$(ventanas)")" "8 681 154 38 "
 clic 80 700; xdotool mousemove 600 100; espera 0.3
 import -window root /salida/claro.png
-# Ajustes: ícono arriba a la derecha del panel (8,293).
-clic 315 323
-clic 302 486; ok "interruptor activado" "$(grep actualizaciones "$CONF")" "actualizaciones=si"
-clic 302 486; ok "interruptor desactivado" "$(grep actualizaciones "$CONF")" "actualizaciones=no"
+# Ajustes: ícono arriba a la derecha del panel (8,147).
+clic 315 177
+clic 302 340; ok "interruptor activado" "$(grep actualizaciones "$CONF")" "actualizaciones=si"
+clic 302 340; ok "interruptor desactivado" "$(grep actualizaciones "$CONF")" "actualizaciones=no"
 # Con red termina en «Al día» o «Versión … disponible»; sin ella, «Sin conexión».
-clic 242 544; espera 4; import -window root /salida/ajustes.png
+clic 242 398; espera 4; import -window root /salida/ajustes.png
 xdotool mousemove 170 500 click --repeat 15 --delay 40 5; espera
 import -window root /salida/ajustes-final.png
 clic 289 551; ok "botón GitHub" "$(cat /tmp/enlace)" "https://github.com/DennisRom001/LumeQuota"
@@ -74,8 +74,8 @@ printf 'tema=oscuro\nactualizaciones=no\nx=8\ny=8\n' >"$CONF"
 abrir; P=$(ventanas); clic 80 27
 panel() { for w in $(ventanas); do [ "$w" = "$P" ] || geo "$w"; done; }
 esquina() { import -window root -crop 1x1+$1+$2 -depth 8 txt:- | grep -oE '#[0-9A-F]{6}'; }
-ok "panel compacto" "$(panel)" "8 54 336 380 "
-arrastrar 341 431 761 681; ok "estirar por la esquina" "$(panel)" "8 54 756 630 "
+ok "panel compacto" "$(panel)" "8 54 336 526 "
+arrastrar 341 577 761 681; ok "estirar por la esquina" "$(panel)" "8 54 756 630 "
 espera; fondo=$(esquina 900 750)
 for e in "8 54" "763 54" "8 683" "763 683"; do ok "esquina redondeada $e" "$(esquina $e)" "$fondo"; done
 arrastrar 762 300 802 300; ok "estirar por la derecha" "$(panel)" "8 54 796 630 "
@@ -85,9 +85,9 @@ clic 35 84; clic 80 27
 ok "tamaño guardado" "$(grep -E 'ancho|alto' "$CONF" | tr '\n' ' ')" "ancho=796 alto=600 "
 clic 80 27; ok "tamaño recordado" "$(panel)" "8 54 796 600 "
 xdotool mousemove 1000 700; espera; import -window root /salida/ancho.png
-arrastrar 801 651 60 80; ok "no baja del mínimo" "$(panel)" "8 54 336 380 "
+arrastrar 801 651 60 80; ok "no baja del mínimo" "$(panel)" "8 54 336 526 "
 # Cursor: escribir un valor no válido, corregirlo y calibrar.
-clic 170 380; clic 270 339; xdotool type 140; xdotool key Return; espera
+clic 170 520; clic 270 351; xdotool type 140; xdotool key Return; espera
 ok "rechaza más de 100" "$(grep -c cursor "$CONF")" 0
 xdotool key ctrl+a; xdotool type 45; xdotool key Return; espera
 ok "calibración guardada" "$(grep -oE '^cursor=45 0 1 ' "$CONF")" "cursor=45 0 1 "
@@ -100,7 +100,7 @@ export CLAUDE_CONFIG_DIR=/tmp/registros MODO=
 bash "$(dirname "$0")/registros-sinteticos.sh" "$CLAUDE_CONFIG_DIR"
 printf 'tema=oscuro\nactualizaciones=no\nx=8\ny=8\n' >"$CONF"
 abrir; P=$(ventanas); clic 80 27
-ok "panel con registros" "$(panel)" "8 54 336 316 "
+ok "panel con registros" "$(panel)" "8 54 336 382 "
 xdotool mousemove 1000 700; espera; import -window root /salida/real.png
 clic 170 130; import -window root /salida/real-detalle.png
 xdotool mousemove 170 300 click --repeat 15 --delay 40 5; espera
@@ -116,6 +116,12 @@ abrir; clic 80 27; clic 170 130; xdotool mousemove 1000 700; espera
 import -window root /salida/real-ancho.png
 kill $PID; wait $PID 2>/dev/null
 printf 'tema=oscuro\nactualizaciones=no\nx=8\ny=8\n' >"$CONF"
+# Límite de 5 horas agotado: el anillo se llena y la tarjeta dice cuándo vuelve.
+printf '{"type":"assistant","quotaLimits":{"status":"rejected","resetsAt":%s,"rateLimitType":"five_hour"}}\n' \
+  $(($(date +%s) + 7200)) >>"$CLAUDE_CONFIG_DIR/projects/-home-demo-tienda-web/s1.jsonl"
+abrir; clic 80 27; xdotool mousemove 1000 700; espera; import -window root /salida/agotado.png
+ok "anillo rojo al agotarse" "$(esquina 34 13)" "#F4776B"
+kill $PID; wait $PID 2>/dev/null
 CLAUDE_CONFIG_DIR=/tmp/vacia abrir; clic 80 27; xdotool mousemove 1000 700; espera
 import -window root /salida/sin-registros.png
 kill $PID; wait $PID 2>/dev/null

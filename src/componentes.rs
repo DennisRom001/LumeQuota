@@ -6,7 +6,9 @@ use iced::widget::{Row, button, column, container, progress_bar, row, slider, sv
 use iced::widget::{space, text_input, toggler};
 use iced::{Background, Border, Center, Color, Element, Fill, FillPortion, Shadow};
 
+use crate::estimacion::Dia;
 use crate::iconos;
+use crate::modelo::{Limite, reinicio};
 use crate::panel::Aviso;
 use crate::tema::{INTER_FUERTE, MONO, Paleta};
 
@@ -172,6 +174,31 @@ pub fn medidor<'a>(porcentaje: u8, color: Color, p: &'static Paleta) -> Element<
             border: Border::default().rounded(2),
         })
         .into()
+}
+
+/// Nombre, porcentaje, barra y hora de reinicio de un límite.
+pub fn limite<'a>(
+    l: &Limite,
+    sin_dato: &'a str,
+    hoy: Dia,
+    p: &'static Paleta,
+) -> Element<'a, Aviso> {
+    let (cifra, uso, color, pie) = match l.consumido {
+        Some(c) => (
+            format!("{}%", c.porcentaje),
+            c.porcentaje,
+            p.de_uso(c.porcentaje),
+            reinicio(c.reinicia, hoy),
+        ),
+        None => ("—".into(), 0, p.secundario, sin_dato.into()),
+    };
+    column![
+        dato(l.periodo.nombre(), cifra, color),
+        medidor(uso, color, p),
+        nota(pie, p),
+    ]
+    .spacing(4)
+    .into()
 }
 
 /// Barra partida en proporción. Las partes en cero no se dibujan.

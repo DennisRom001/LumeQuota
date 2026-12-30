@@ -3,7 +3,7 @@
 use iced::font::{Family, Weight};
 use iced::{Color, Font, color};
 
-use crate::modelo::Estado;
+use crate::modelo::Nivel;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Preferencia {
@@ -55,6 +55,7 @@ pub struct Paleta {
     pub pista: Color,
     pub verde: Color,
     pub ambar: Color,
+    pub rojo: Color,
     pub gris: Color,
 }
 
@@ -67,10 +68,11 @@ pub static CARBON: Paleta = Paleta {
     pista: color!(0x31342F),
     verde: color!(0x3DDC84),
     ambar: color!(0xF2B24A),
+    rojo: color!(0xF4776B),
     gris: color!(0x7D8379),
 };
 
-/// El verde y el ámbar son más oscuros que en carbón para que contrasten.
+/// El verde, el ámbar y el rojo son más oscuros que en carbón para que contrasten.
 pub static PIEDRA: Paleta = Paleta {
     fondo: color!(0xECEEE9),
     tarjeta: color!(0xF8F9F6),
@@ -80,15 +82,16 @@ pub static PIEDRA: Paleta = Paleta {
     pista: color!(0xDBDFD6),
     verde: color!(0x147A43),
     ambar: color!(0x955600),
+    rojo: color!(0xB3261E),
     gris: color!(0x757B71),
 };
 
 impl Paleta {
-    pub fn de_estado(&self, estado: Estado) -> Color {
-        match estado {
-            Estado::Normal => self.verde,
-            Estado::Atencion => self.ambar,
-            Estado::Inactivo => self.gris,
+    pub fn de_uso(&self, porcentaje: u8) -> Color {
+        match Nivel::de(porcentaje) {
+            Nivel::Normal => self.verde,
+            Nivel::Alto => self.ambar,
+            Nivel::Agotado => self.rojo,
         }
     }
 }
@@ -129,7 +132,7 @@ mod pruebas {
     fn el_texto_y_los_estados_contrastan_en_ambos_temas() {
         for p in [&CARBON, &PIEDRA] {
             for fondo in [p.fondo, p.tarjeta] {
-                for texto in [p.texto, p.secundario, p.verde, p.ambar] {
+                for texto in [p.texto, p.secundario, p.verde, p.ambar, p.rojo] {
                     let c = contraste(texto, fondo);
                     assert!(c >= 4.5, "{texto} sobre {fondo}: {c:.2}");
                 }

@@ -82,7 +82,10 @@ de 24 MB y en reposo quedó en 17–18 MB, en Linux y sin la búsqueda de versio
 - La preferencia «Sistema» sigue los cambios de tema en vivo; probado solo el
   valor inicial.
 - El ejecutable no lleva certificado de firma de código de Windows ni notarización
-  de Apple.
+  de Apple, por la regla de no usar servicios de pago (ver README).
+- Los registros de Claude Code no traen el porcentaje de los límites: solo anotan cuándo
+  se agota uno (`quotaLimits`). La única vía local documentada para el porcentaje es su
+  línea de estado, y la documentación no dice que funcione en la app de escritorio.
 - Un MSI solo admite versiones numéricas: el de una alfa figura en Windows como 2.0.0.
 
 ## Dependencias
