@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 PAQUETES = RAIZ / "target" / "packager"
@@ -38,8 +39,8 @@ def esperar(que, prueba, segundos=60):
     raise SystemExit(f"FALLO {que}")
 
 
-def paquete(sufijo):
-    hay = [f for f in PAQUETES.iterdir() if f.name.endswith(sufijo)]
+def paquete(sufijo, carpeta=PAQUETES):
+    hay = [f for f in carpeta.iterdir() if f.name.endswith(sufijo)]
     assert len(hay) == 1, (sufijo, hay)
     return hay[0]
 
@@ -101,8 +102,11 @@ def windows():
                       f"(Get-Item '{exe}').VersionInfo|Select ProductName,ProductVersion|ConvertTo-Json")
         assert json.loads(texto) == {"ProductName": "LumeQuota", "ProductVersion": VERSION}, texto
 
-    print("== EXE")
     carpeta = pathlib.Path(os.environ["LOCALAPPDATA"]) / "LumeQuota"
+    if sys.argv[1:] == ["actualizar"]:
+        return actualizar_windows(carpeta, instaladas)
+
+    print("== EXE")
     orden(paquete("-setup.exe"), "/S")
     esperar("instalada", lambda: instaladas() == [VERSION])
     datos(carpeta / "lumequota.exe")
@@ -117,6 +121,72 @@ def windows():
     cerrar(abrir(exe, "msi"))
     orden("msiexec", "/x", paquete(".msi"), "/qn", "/norestart")
     esperar("desinstalada", lambda: not instaladas() and not exe.exists())
+
+
+def actualizar_windows(carpeta, instaladas):
+    """Con el ratón, de la 1.9.0 de target/vieja a la última publicada."""
+    import ctypes
+
+    vieja = RAIZ / "target" / "vieja"
+    pagina = "https://github.com/DennisRom001/LumeQuota/releases/latest/download/latest.json"
+    publicada = json.load(urllib.request.urlopen(pagina, timeout=30))["version"]
+    prefs = pathlib.Path(os.environ["APPDATA"]) / "LumeQuota" / "preferencias.conf"
+    abiertas = lambda nombre: orden("tasklist", "/FI", f"IMAGENAME eq {nombre}", "/NH").count(nombre)
+
+    def clic(x, y):
+        ctypes.windll.user32.SetCursorPos(x, y)
+        time.sleep(0.3)
+        ctypes.windll.user32.mouse_event(2, 0, 0, 0, 0)
+        time.sleep(0.1)
+        ctypes.windll.user32.mouse_event(4, 0, 0, 0, 0)
+        time.sleep(1)
+
+    def pulsar(exe, nombre):
+        prefs.parent.mkdir(exist_ok=True)
+        prefs.write_text("tema=oscuro\nactualizaciones=si\nx=8\ny=8\n")
+        subprocess.Popen([str(exe)])
+        time.sleep(8)
+        clic(80, 27)
+        clic(315, 84)
+        captura(f"{nombre}-antes")
+        # Si la búsqueda aún no termina, se vuelve a pulsar.
+        for _ in range(20):
+            clic(285, 305)
+            captura(f"{nombre}-avance")
+            time.sleep(2)
+            if not abiertas("lumequota.exe") or instaladas() != ["1.9.0"]:
+                break
+
+    print("== Actualizar EXE")
+    orden(paquete("-setup.exe", vieja), "/S")
+    esperar("instalada la 1.9.0", lambda: instaladas() == ["1.9.0"])
+    pulsar(carpeta / "lumequota.exe", "actualizar-exe")
+    esperar(f"actualizada a {publicada}", lambda: instaladas() == [publicada], 120)
+    esperar("vuelve a abrirse una sola vez", lambda: abiertas("lumequota.exe") == 1)
+    time.sleep(5)
+    captura("actualizar-exe-despues")
+    assert abiertas("lumequota.exe") == 1, "se cerró sola"
+    orden("taskkill", "/F", "/IM", "lumequota.exe")
+    orden(carpeta / "uninstall.exe", "/S")
+    esperar("desinstalada", lambda: not instaladas() and not carpeta.exists())
+
+    print("== Actualizar MSI")
+    msi = paquete(".msi", vieja)
+    antes = abiertas("msiexec.exe")
+    orden("msiexec", "/i", msi, "/qn", "/norestart")
+    esperar("instalada la 1.9.0", lambda: instaladas() == ["1.9.0"])
+    pulsar(pathlib.Path(os.environ["PROGRAMFILES"]) / "LumeQuota" / "lumequota.exe", "actualizar-msi")
+    descargado = pathlib.Path(tempfile.gettempdir()) / "LumeQuota-actualizacion" / f"LumeQuota_{publicada}_x64_en-US.msi"
+    esperar("descargado el MSI", descargado.is_file)
+    esperar("se cierra la app", lambda: abiertas("lumequota.exe") == 0)
+    esperar("se abre el asistente", lambda: abiertas("msiexec.exe") > antes)
+    time.sleep(5)
+    captura("actualizar-msi-asistente")
+    orden("taskkill", "/F", "/IM", "msiexec.exe", falla=False)
+    # El asistente es de Windows Installer: aquí se instala ese mismo archivo sin él.
+    orden("msiexec", "/i", descargado, "/qn", "/norestart")
+    esperar(f"actualizada a {publicada}", lambda: instaladas() == [publicada])
+    orden("msiexec", "/x", descargado, "/qn", "/norestart")
 
 
 def macos():

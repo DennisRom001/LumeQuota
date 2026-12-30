@@ -19,6 +19,7 @@ mod enlaces;
 mod estimacion;
 mod gesto;
 mod iconos;
+mod instalador;
 mod modelo;
 mod panel;
 mod pantalla;

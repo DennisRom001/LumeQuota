@@ -54,7 +54,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb imagemagick x11-utils desktop-file-utils libfuse2
+          sudo apt-get install -y xvfb imagemagick x11-utils desktop-file-utils libfuse2 xdotool openbox
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-packager*
@@ -99,6 +99,25 @@ jobs:
             Linux) xvfb-run -a -s "-screen 0 1280x800x24" python3 scripts/probar-instaladores.py ;;
             *) python3 scripts/probar-instaladores.py ;;
           esac
+      # Una copia que se cree la 1.9.0 se actualiza a la última publicada.
+      - name: Probar la actualización
+        env:
+          PYTHONUTF8: "1"
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            cargo test --locked publicada -- --ignored
+            exit
+          fi
+          sed -i 's/^version = .*/version = "1.9.0"/' Cargo.toml
+          cargo build --release
+          if [ "$RUNNER_OS" = Linux ]; then
+            cargo packager --release --out-dir target/vieja --formats appimage
+            scripts/probar-actualizacion.sh target/vieja/*.AppImage pruebas
+          else
+            cargo packager --release --out-dir target/vieja --formats nsis,wix
+            python scripts/probar-instaladores.py actualizar
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

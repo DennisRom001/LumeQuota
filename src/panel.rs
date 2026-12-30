@@ -60,6 +60,8 @@ pub enum Aviso {
     Conectar(Proveedor),
     BuscarAlAbrir(bool),
     Buscar,
+    /// Descarga e instala la versión disponible.
+    Instalar,
     Abrir(Enlace),
     /// Vuelve a leer los registros del equipo.
     Actualizar,

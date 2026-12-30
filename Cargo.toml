@@ -1,6 +1,6 @@
 [package]
 name = "lumequota"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 rust-version = "1.92"
 description = "Monitor ligero de cuotas de IA para la bandeja del sistema"
@@ -22,12 +22,15 @@ iced = { version = "=0.14.0", default-features = false, features = [
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 # La misma versión que ya usa iced: dibuja el ícono de bandeja.
 resvg = { version = "0.45", default-features = false }
-# Solo para saber si hay una versión nueva. TLS del sistema: SChannel, Security.framework u OpenSSL.
+# Busca y descarga versiones nuevas. TLS del sistema: SChannel, Security.framework u OpenSSL.
 ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 memchr = "2"
 semver = "1"
+# Firma de los instaladores.
+minisign-verify = "0.3"
+base64 = "0.22"
 
 # Para saber qué día es en la zona horaria del equipo.
 [target.'cfg(unix)'.dependencies]

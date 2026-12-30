@@ -4,9 +4,10 @@ use iced::widget::{Column, column, row, space, text, toggler};
 use iced::{Center, Element, Fill};
 
 use crate::actualizaciones::{Estado, VERSION};
-use crate::componentes::{dibujo, interruptor, nota, pulsador, selector, tarjeta};
+use crate::componentes::{dibujo, interruptor, medidor, nota, pulsador, selector, tarjeta};
 use crate::enlaces::Enlace;
 use crate::iconos;
+use crate::instalador::Motivo;
 use crate::modelo::Proveedor;
 use crate::panel::Aviso;
 use crate::prefs::Prefs;
@@ -23,8 +24,9 @@ const PRIVACIDAD: [(&str, &str); 4] = [
     ),
     (
         "Conexiones externas",
-        "LumeQuota solo consulta GitHub Releases, para buscar actualizaciones; puedes \
-         desactivarlo. Claude Code y Codex consultan tus límites con su propia sesión.",
+        "LumeQuota solo consulta GitHub Releases, para buscar y descargar \
+         actualizaciones; puedes desactivar la búsqueda. Claude Code y Codex consultan \
+         tus límites con su propia sesión.",
     ),
     (
         "Sin tus credenciales",
@@ -67,14 +69,28 @@ fn actualizaciones<'a>(
     p: &'static Paleta,
 ) -> Element<'a, Aviso> {
     let color = match estado {
-        Estado::AlDia | Estado::Disponible(_) => p.verde,
-        Estado::SinConexion | Estado::Fallo => p.ambar,
+        Estado::AlDia | Estado::Disponible(_) | Estado::Descargando(..) => p.verde,
+        Estado::SinConexion | Estado::Fallo | Estado::Fallida(..) => p.ambar,
         Estado::SinComprobar | Estado::Buscando => p.secundario,
     };
     let accion = match estado {
-        Estado::Disponible(_) => pulsador("Ver descarga", Some(Aviso::Abrir(Enlace::Versiones)), p),
+        Estado::Disponible(oferta) if oferta.firma.is_some() => {
+            pulsador("Actualizar ahora", Some(Aviso::Instalar), p)
+        }
+        Estado::Fallida(_, Motivo::Descarga) => pulsador("Reintentar", Some(Aviso::Instalar), p),
+        Estado::Disponible(_) | Estado::Fallida(..) => {
+            pulsador("Ver descarga", Some(Aviso::Abrir(Enlace::Versiones)), p)
+        }
+        Estado::Descargando(_, porcentaje) => medidor(*porcentaje, p.verde, p),
         Estado::Buscando => pulsador("Buscar actualizaciones", None, p),
         _ => pulsador("Buscar actualizaciones", Some(Aviso::Buscar), p),
+    };
+    let aclaracion = match estado {
+        Estado::Disponible(oferta) if oferta.firma.is_some() => {
+            Some("LumeQuota se cerrará para instalarla.")
+        }
+        Estado::Disponible(_) => Some("Esta copia no se actualiza sola: descárgala de GitHub."),
+        _ => None,
     };
     column![
         row![
@@ -97,6 +113,7 @@ fn actualizaciones<'a>(
         .spacing(8)
         .align_y(Center),
     ]
+    .push(aclaracion.map(|a| nota(a, p)))
     .spacing(10)
     .into()
 }

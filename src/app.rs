@@ -11,8 +11,9 @@ use crate::actualizaciones::{self, Estado};
 use crate::bandeja::{Bandeja, Orden, Visible};
 use crate::cuotas::{self, Cuotas, Lectura};
 use crate::datos::{self, Conexion, Detalle};
-use crate::enlaces;
+use crate::enlaces::{self, Enlace};
 use crate::estimacion::{self, Campos, Dia};
+use crate::instalador::{self, Motivo, Paso};
 use crate::modelo::{self, Cuenta, Proveedor};
 use crate::panel::{self, Aviso, Contexto, Interfaz, Seccion};
 use crate::pantalla;
@@ -36,6 +37,7 @@ pub enum Mensaje {
     AbrirPanel(f32, Vec<Rectangle>),
     Panel(panel::Aviso),
     Version(Estado),
+    Descarga(Paso),
     /// Vuelve el lector, que recuerda hasta dónde leyó.
     Leido(Box<Lector>, Option<Detalle>),
     Redimensionada(Id, Size),
@@ -104,6 +106,7 @@ impl App {
         match mensaje {
             Mensaje::Iniciar => {
                 plataforma::iniciar();
+                instalador::limpiar();
                 let pildora = self.mostrar_pildora();
                 let buscar = if self.prefs.buscar_al_abrir {
                     self.buscar_version()
@@ -198,6 +201,7 @@ impl App {
                 self.version = estado;
                 Task::none()
             }
+            Mensaje::Descarga(paso) => self.descarga(paso),
         }
     }
 
@@ -251,6 +255,50 @@ impl App {
             let estado = tokio::task::spawn_blocking(actualizaciones::buscar).await;
             Mensaje::Version(estado.unwrap_or(Estado::Fallo))
         })
+    }
+
+    fn instalar(&mut self) -> Task<Mensaje> {
+        let (Estado::Disponible(oferta) | Estado::Fallida(oferta, _)) = &self.version else {
+            return Task::none();
+        };
+        let oferta = oferta.clone();
+        self.version = Estado::Descargando(oferta.clone(), 0);
+        let (envio, recepcion) = mpsc::unbounded();
+        std::thread::spawn(move || {
+            instalador::preparar(&oferta, |paso| {
+                let _ = envio.unbounded_send(paso);
+            });
+        });
+        Task::run(recepcion, Mensaje::Descarga)
+    }
+
+    fn descarga(&mut self, paso: Paso) -> Task<Mensaje> {
+        let Estado::Descargando(oferta, _) = &self.version else {
+            return Task::none();
+        };
+        let oferta = oferta.clone();
+        let motivo = match paso {
+            Paso::Avance(porcentaje) => {
+                self.version = Estado::Descargando(oferta, porcentaje);
+                return Task::none();
+            }
+            Paso::Lista(preparada) => {
+                // Antes de lanzarla: la versión nueva lee las preferencias al abrirse.
+                self.recordar_tamano();
+                match preparada.lanzar() {
+                    Ok(()) => return iced::exit(),
+                    Err(error) => eprintln!("LumeQuota: no se pudo instalar: {error}"),
+                }
+                Motivo::Instalacion
+            }
+            Paso::Fallo(motivo) => motivo,
+        };
+        // Sin conexión, la página tampoco serviría.
+        if motivo != Motivo::Descarga {
+            enlaces::abrir(Enlace::Versiones);
+        }
+        self.version = Estado::Fallida(oferta, motivo);
+        Task::none()
     }
 
     /// Lee los registros nuevos fuera del hilo de la interfaz.
@@ -372,6 +420,7 @@ impl App {
                 self.guardar();
             }
             Aviso::Buscar => return self.buscar_version(),
+            Aviso::Instalar => return self.instalar(),
             Aviso::Abrir(enlace) => enlaces::abrir(enlace),
             Aviso::Actualizar if self.ejemplo => i.actualizar_pulsado = true,
             Aviso::Actualizar => return Task::batch([self.leer(), self.consultar(true)]),

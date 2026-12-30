@@ -134,7 +134,13 @@ Cada versión incluye `SHA256SUMS.txt` para comprobar la descarga. En Windows, c
 
 ## Actualizaciones
 
-LumeQuota consulta GitHub Releases al abrirse y avisa si hay una versión estable más nueva. No avisa de las pre-releases, y nunca descarga ni instala nada: el botón abre la página de descarga. Los archivos que figuran en `latest.json` van firmados con la llave propia del proyecto; su parte pública está en `firma/lumequota.key.pub`. Esa firma no es un certificado de Windows.
+LumeQuota consulta GitHub Releases al abrirse y avisa si hay una versión estable más nueva. No avisa de las pre-releases, y no descarga nada hasta que pulsas **Actualizar ahora** en **Ajustes**. Entonces:
+
+1. Descarga el instalador de tu sistema y muestra el avance.
+2. Comprueba su firma con la llave pública del proyecto, incluida en la app (`firma/lumequota.key.pub`). Si no es válida, no se instala ni se guarda.
+3. Se cierra, instala la versión nueva y vuelve a abrirse. Con el `.msi`, Windows muestra su asistente y pide permiso de administrador.
+
+Funciona con el `.exe`, el `.msi`, la AppImage y la app de macOS dentro de Aplicaciones, desde la 2.0.1. Con el `.deb` o una copia suelta, o si algo impide instalarla, abre la página de descarga. Esa firma no es un certificado de Windows.
 
 ## Uso
 
@@ -154,7 +160,7 @@ LumeQuota consulta GitHub Releases al abrirse y avisa si hay una versión establ
 - **Solo local.** Sin cuenta, sin telemetría y sin servidor.
 - De los registros toma tokens, modelo, fecha, carpeta y título de la sesión. No guarda ni muestra el texto de tus conversaciones.
 - **Nunca toca tus credenciales.** Las guardan Claude Code y Codex en tu equipo; LumeQuota no las lee, no las copia ni las pide.
-- LumeQuota solo se conecta a GitHub Releases, para buscar actualizaciones. Se desactiva en **Ajustes**. Claude Code y Codex consultan tus límites a Anthropic y OpenAI por su cuenta. Avisa de que hay una versión nueva; nunca descarga ni instala nada.
+- LumeQuota solo se conecta a GitHub Releases, para buscar actualizaciones y, si lo pides, descargarlas. La búsqueda se desactiva en **Ajustes**. Claude Code y Codex consultan tus límites a Anthropic y OpenAI por su cuenta.
 - Cursor: sin acceso a tu sesión, scraping ni métodos ocultos.
 
 ## Compilar desde el código
@@ -181,6 +187,7 @@ Para publicar una versión, pon el número en `Cargo.toml`, escribe `RELEASE_NOT
 | Ruta | Contenido |
 |---|---|
 | `src/cuotas.rs` | Límites e inicio de sesión con Claude Code y Codex |
+| `src/actualizaciones.rs`, `src/instalador.rs` | Búsqueda, descarga, firma e instalación de versiones nuevas |
 | `src/registros.rs`, `src/precios.rs` | Lectura de los registros de Claude Code y precios públicos |
 | `src/datos.rs`, `src/modelo.rs`, `src/estimacion.rs` | Gasto, proveedores y ciclo de Cursor |
 | `src/app.rs` | Ventanas, bandeja y preferencias |

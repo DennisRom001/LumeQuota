@@ -134,7 +134,13 @@ Every release includes `SHA256SUMS.txt` to check your download. On Windows, comp
 
 ## Updates
 
-LumeQuota checks GitHub Releases when it opens and tells you if there is a newer stable version. It does not announce pre-releases, and it never downloads or installs anything: the button opens the download page. The files listed in `latest.json` are signed with the project's own key; its public half is in `firma/lumequota.key.pub`. That signature is not a Windows certificate.
+LumeQuota checks GitHub Releases when it opens and tells you if there is a newer stable version. It does not announce pre-releases, and it downloads nothing until you click **Actualizar ahora** (Update now) in **Ajustes** (Settings). Then it:
+
+1. Downloads the installer for your system and shows the progress.
+2. Checks its signature with the project's public key, which is built into the app (`firma/lumequota.key.pub`). If it is not valid, it is neither installed nor saved.
+3. Closes, installs the new version and opens again. With the `.msi`, Windows shows its own wizard and asks for administrator permission.
+
+It works with the `.exe`, the `.msi`, the AppImage and the macOS app inside Applications, from 2.0.1 onwards. With the `.deb` or a loose copy, or if something prevents the installation, it opens the download page. That signature is not a Windows certificate.
 
 ## Usage
 
@@ -154,7 +160,7 @@ LumeQuota checks GitHub Releases when it opens and tells you if there is a newer
 - **Local only.** No account, no telemetry and no server.
 - From the logs it takes tokens, model, date, folder and session title. It does not keep or show the text of your conversations.
 - **It never touches your credentials.** Claude Code and Codex keep them on your computer; LumeQuota does not read, copy or ask for them.
-- LumeQuota itself only connects to GitHub Releases, to check for updates. You can turn it off in **Ajustes** (Settings). Claude Code and Codex ask Anthropic and OpenAI for your limits on their own. It tells you about a new version; it never downloads or installs anything.
+- LumeQuota itself only connects to GitHub Releases, to check for updates and, if you ask, download them. You can turn the check off in **Ajustes** (Settings). Claude Code and Codex ask Anthropic and OpenAI for your limits on their own.
 - Cursor: no session access, scraping or hidden endpoints.
 
 ## Build from source
@@ -181,6 +187,7 @@ To release a version, set the number in `Cargo.toml`, write `RELEASE_NOTES.md` a
 | Path | Contents |
 |---|---|
 | `src/cuotas.rs` | Limits and sign-in through Claude Code and Codex |
+| `src/actualizaciones.rs`, `src/instalador.rs` | Finding, downloading, verifying and installing new versions |
 | `src/registros.rs`, `src/precios.rs` | Claude Code log reader and public prices |
 | `src/datos.rs`, `src/modelo.rs`, `src/estimacion.rs` | Spending, providers and the Cursor cycle |
 | `src/app.rs` | Windows, tray and preferences |
