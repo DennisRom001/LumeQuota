@@ -1,6 +1,6 @@
 //! Gasto, modelos y proyectos de cada proveedor. Sin dependencias de la interfaz.
 
-use crate::modelo::{Limite, Proveedor, duracion};
+use crate::modelo::{Proveedor, duracion};
 
 pub const DIAS: usize = 30;
 
@@ -102,7 +102,6 @@ impl Cache {
 pub struct Detalle {
     pub proveedor: Proveedor,
     pub conexion: Conexion,
-    pub limites: Vec<Limite>,
     /// Gasto de cada día; el último es hoy.
     pub diario: Vec<u32>,
     pub cache: Option<Cache>,
@@ -197,7 +196,6 @@ pub fn vacio(proveedor: Proveedor, conexion: Conexion) -> Detalle {
     Detalle {
         proveedor,
         conexion,
-        limites: Vec::new(),
         diario: Vec::new(),
         cache: None,
         modelos: Vec::new(),
@@ -218,7 +216,6 @@ fn claude() -> Detalle {
     Detalle {
         proveedor: Proveedor::Claude,
         conexion: Conexion::EnVivo,
-        limites: Vec::new(),
         diario: vec![
             210, 340, 280, 90, 60, 410, 520, 380, 460, 300, 120, 80, 440, 610, 490, 530, 370, 150,
             110, 480, 560, 620, 450, 390, 170, 130, 580, 640, 710, 520,
@@ -291,7 +288,6 @@ fn codex() -> Detalle {
     Detalle {
         proveedor: Proveedor::Codex,
         conexion: Conexion::SesionCaducada,
-        limites: Vec::new(),
         diario: vec![
             150, 180, 220, 40, 30, 260, 240, 190, 210, 280, 50, 20, 230, 310, 270, 250, 200, 60,
             40, 290, 320, 260, 240, 300, 70, 30, 310, 340, 380, 230,

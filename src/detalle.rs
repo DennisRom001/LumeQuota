@@ -4,7 +4,9 @@ use iced::widget::{Column, canvas, column, row, slider, space, text, text_input}
 use iced::{Center, Element, Fill, Point, Rectangle, Renderer, Theme, mouse};
 
 use crate::componentes::*;
+use crate::cuotas::{Cuotas, Lectura};
 use crate::datos::{Cache, Conexion, DIAS, Detalle, Proyecto, abreviar, dinero, hace, porcentajes};
+use crate::enlaces::Enlace;
 use crate::modelo::{Cuenta, Proveedor};
 use crate::panel::{Aviso, Contexto, SIN_DATO, Seccion};
 use crate::proyectos::plural;
@@ -45,13 +47,15 @@ fn estado<'a>(c: Contexto<'a>, d: &'a Detalle) -> Element<'a, Aviso> {
             p.gris
         }
     };
+    let lectura = c.cuotas.and_then(|q| q.de(d.proveedor));
+    let (color, titulo) = lectura.map_or_else(
+        || (color, d.conexion.texto().to_owned()),
+        |l| en_vivo(l, c.ahora, p),
+    );
     let mut contenido = Column::new().spacing(10).push(
-        row![
-            punto(color),
-            text(d.conexion.texto()).size(13).font(INTER_FUERTE)
-        ]
-        .spacing(8)
-        .align_y(Center),
+        row![punto(color), text(titulo).size(13).font(INTER_FUERTE)]
+            .spacing(8)
+            .align_y(Center),
     );
     let cuenta = c.cuentas.iter().find(|x| x.proveedor == d.proveedor);
     if let Some(uso) = cuenta.and_then(Cuenta::uso) {
@@ -59,11 +63,24 @@ fn estado<'a>(c: Contexto<'a>, d: &'a Detalle) -> Element<'a, Aviso> {
             contenido = contenido.push(limite(l, SIN_DATO, c.hoy, p));
         }
     }
+    let conectar = |activo: bool| {
+        let aviso = activo.then_some(Aviso::Conectar(d.proveedor));
+        Some(pulsador("Conectar", aviso, p))
+    };
     let accion = match d.conexion {
-        Conexion::SinSesion => Some(pulsador("Conectar", Some(Aviso::Conectar), p)),
-        Conexion::Manual | Conexion::NoDisponible if !c.ejemplo => None,
+        _ if matches!(lectura, Some(Lectura::SinSesion)) => conectar(true),
+        _ if matches!(lectura, Some(Lectura::Conectando)) => conectar(false),
+        _ if matches!(lectura, Some(Lectura::SinPrograma)) => {
+            let guia = match d.proveedor {
+                Proveedor::Claude => Enlace::ClaudeCode,
+                _ => Enlace::Codex,
+            };
+            Some(pulsador("Cómo instalarlo", Some(Aviso::Abrir(guia)), p))
+        }
+        Conexion::SinSesion => conectar(true),
+        Conexion::Manual | Conexion::NoDisponible if !c.ejemplo && lectura.is_none() => None,
         _ => {
-            let listo = !c.interfaz.leyendo;
+            let listo = !c.interfaz.leyendo && !c.cuotas.is_some_and(Cuotas::ocupada);
             Some(pulsador(
                 "Actualizar",
                 listo.then_some(Aviso::Actualizar),
@@ -84,11 +101,13 @@ fn estado<'a>(c: Contexto<'a>, d: &'a Detalle) -> Element<'a, Aviso> {
             .spacing(6),
         );
     }
+    if let Some(aviso) = lectura.and_then(|l| explicacion(d.proveedor, l)) {
+        contenido = contenido.push(nota(aviso, p));
+    }
     if d.conexion == Conexion::Local {
         contenido = contenido.push(nota(
             "Costo estimado con los tokens que registra Claude Code en este equipo y los precios \
-             públicos de la API; no es tu factura. Los registros solo dicen cuánto llevas de un \
-             límite cuando ya se agotó.",
+             públicos de la API; no es tu factura.",
             p,
         ));
     }
@@ -99,6 +118,43 @@ fn estado<'a>(c: Contexto<'a>, d: &'a Detalle) -> Element<'a, Aviso> {
         ));
     }
     marco(contenido, p)
+}
+
+/// Estado de la consulta al programa oficial.
+fn en_vivo(l: &Lectura, ahora: i64, p: &Paleta) -> (iced::Color, String) {
+    match l {
+        Lectura::Lista(c) => {
+            let minutos = ((ahora - c.leida).max(0) / 60) as u32;
+            (p.verde, format!("En vivo · {}", hace(minutos)))
+        }
+        Lectura::Consultando => (p.gris, "Consultando…".into()),
+        Lectura::Conectando => (p.ambar, "Termina de iniciar sesión".into()),
+        Lectura::SinPrograma => (p.gris, "Falta instalar su programa".into()),
+        Lectura::SinSesion => (p.ambar, "Sin sesión".into()),
+        Lectura::Fallo(motivo) => (p.ambar, (*motivo).into()),
+    }
+}
+
+fn explicacion(proveedor: Proveedor, l: &Lectura) -> Option<&'static str> {
+    let claude = proveedor == Proveedor::Claude;
+    Some(match l {
+        Lectura::SinSesion | Lectura::Conectando if claude => {
+            "Se abre una ventana del propio Claude Code. Inicia sesión en el navegador y, si te \
+             da un código, pégalo en esa ventana. LumeQuota no ve ni guarda tu credencial."
+        }
+        Lectura::SinSesion | Lectura::Conectando => {
+            "Se abre el navegador para que inicies sesión en ChatGPT. La sesión la guarda Codex \
+             en tu equipo; LumeQuota no ve ni guarda tu credencial."
+        }
+        Lectura::SinPrograma if claude => {
+            "Los porcentajes los da Claude Code. Instálalo gratis y pulsa Actualizar."
+        }
+        Lectura::SinPrograma => {
+            "Los porcentajes los da Codex, el programa oficial de OpenAI. Instálalo gratis y \
+             pulsa Actualizar."
+        }
+        _ => return None,
+    })
 }
 
 fn costo<'a>(d: &'a Detalle, semana: bool, p: &'static Paleta) -> Element<'a, Aviso> {

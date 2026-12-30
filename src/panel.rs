@@ -7,6 +7,7 @@ use iced::{Center, Element, Fill, Size, Theme, mouse, window};
 
 use crate::actualizaciones::Estado;
 use crate::componentes::{barra, boton, caja, dibujo, icono_boton, limite, pulsador};
+use crate::cuotas::Cuotas;
 use crate::datos::Detalle;
 use crate::enlaces::Enlace;
 use crate::estimacion::{Campos, Dia};
@@ -30,7 +31,7 @@ const DOS_COLUMNAS: f32 = 640.0;
 /// Zonas invisibles para estirar la ventana.
 const AGARRE: f32 = 5.0;
 const AGARRE_ESQUINA: f32 = 14.0;
-pub const SIN_DATO: &str = "Sin dato: Claude Code no lo guarda en el equipo";
+pub const SIN_DATO: &str = "Sin dato en este momento";
 pub const CONTENIDO: &str = "contenido";
 
 /// En macOS lo recorta la capa nativa, porque softbuffer pinta sin alfa.
@@ -55,8 +56,8 @@ pub enum Aviso {
     Historial(Proveedor),
     Estirar(window::Direction),
     Tema(Preferencia),
-    /// Sin función todavía. El botón solo aparece con `--ejemplo`.
-    Conectar,
+    /// Inicia sesión con el programa oficial del proveedor.
+    Conectar(Proveedor),
     BuscarAlAbrir(bool),
     Buscar,
     Abrir(Enlace),
@@ -113,6 +114,9 @@ impl Interfaz {
 pub struct Contexto<'a> {
     pub cuentas: &'a [Cuenta],
     pub datos: &'a [Detalle],
+    /// `None` con datos inventados.
+    pub cuotas: Option<&'a Cuotas>,
+    pub ahora: i64,
     pub interfaz: &'a Interfaz,
     pub prefs: &'a Prefs,
     pub ejemplo: bool,
@@ -128,7 +132,7 @@ pub fn tamano(cuentas: &[Cuenta]) -> Size {
     Size::new(ANCHO, MARGEN * 2.0 + CABECERA + tarjetas)
 }
 
-/// Límites de Claude mientras no se sabe nada de ellos.
+/// Límites de un proveedor mientras no se sabe nada de ellos.
 pub const SIN_LEER: [Limite; 2] = [
     Limite {
         periodo: Periodo::Corto,
@@ -143,9 +147,12 @@ pub const SIN_LEER: [Limite; 2] = [
 fn alto(cuenta: &Cuenta) -> f32 {
     match &cuenta.sesion {
         Sesion::Inactiva(uso) | Sesion::Activa(uso) => TARJETA + LIMITE * uso.limites.len() as f32,
-        // Las de Claude miden lo mismo: pueden cambiar con el panel abierto.
-        Sesion::Leyendo | Sesion::SinRegistros => TARJETA + LIMITE * SIN_LEER.len() as f32,
-        Sesion::Ausente | Sesion::SinCalibrar | Sesion::NoDisponible => SIN_SESION,
+        Sesion::Esperando(_) => TARJETA + LIMITE * SIN_LEER.len() as f32,
+        Sesion::Ausente
+        | Sesion::Conectando
+        | Sesion::SinPrograma
+        | Sesion::SinCalibrar
+        | Sesion::NoDisponible => SIN_SESION,
     }
 }
 
@@ -235,28 +242,22 @@ fn tarjeta<'a>(cuenta: &'a Cuenta, hoy: Dia, p: &'static Paleta) -> Element<'a, 
     let nombre = cuenta.proveedor.nombre();
     let contenido = match &cuenta.sesion {
         Sesion::Inactiva(uso) | Sesion::Activa(uso) => {
-            con_limites(cuenta, uso.plan, &uso.limites, SIN_DATO, hoy, p)
+            con_limites(cuenta, &uso.plan, &uso.limites, SIN_DATO, hoy, p)
         }
-        Sesion::Leyendo => con_limites(
+        Sesion::Esperando(motivo) => con_limites(
             cuenta,
-            "Claude Code",
+            cuenta.proveedor.integracion(),
             &SIN_LEER,
-            "Leyendo registros…",
+            motivo,
             hoy,
             p,
         ),
-        Sesion::SinRegistros => con_limites(
-            cuenta,
-            "Claude Code",
-            &SIN_LEER,
-            "Sin registros de Claude Code en este equipo",
-            hoy,
-            p,
-        ),
+        Sesion::Conectando => sin_uso(cuenta, nombre, aparte("Termina de iniciar sesión", p), p),
+        Sesion::SinPrograma => sin_uso(cuenta, nombre, aparte("Falta instalar su programa", p), p),
         Sesion::Ausente => sin_uso(
             cuenta,
-            "Sin sesión",
-            pulsador("Conectar", Some(Aviso::Conectar), p),
+            nombre,
+            pulsador("Conectar", Some(Aviso::Conectar(cuenta.proveedor)), p),
             p,
         ),
         Sesion::SinCalibrar => sin_uso(
@@ -269,15 +270,7 @@ fn tarjeta<'a>(cuenta: &'a Cuenta, hoy: Dia, p: &'static Paleta) -> Element<'a, 
             ),
             p,
         ),
-        Sesion::NoDisponible => sin_uso(
-            cuenta,
-            nombre,
-            text("No disponible aún")
-                .size(12)
-                .color(p.secundario)
-                .into(),
-            p,
-        ),
+        Sesion::NoDisponible => sin_uso(cuenta, nombre, aparte("No disponible aún", p), p),
     };
     button(container(contenido).center_y(Fill))
         .padding([0, 12])
@@ -297,7 +290,7 @@ fn tarjeta<'a>(cuenta: &'a Cuenta, hoy: Dia, p: &'static Paleta) -> Element<'a, 
 
 fn con_limites<'a>(
     cuenta: &'a Cuenta,
-    plan: &'a str,
+    plan: &str,
     limites: &[Limite],
     sin_dato: &'a str,
     hoy: Dia,
@@ -316,6 +309,10 @@ fn con_limites<'a>(
             c.push(limite(l, sin_dato, hoy, p))
         })
         .into()
+}
+
+fn aparte<'a>(contenido: &'a str, p: &'static Paleta) -> Element<'a, Aviso> {
+    text(contenido).size(12).color(p.secundario).into()
 }
 
 fn sin_uso<'a>(

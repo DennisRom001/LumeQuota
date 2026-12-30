@@ -188,7 +188,8 @@ pub fn limite<'a>(
             format!("{}%", c.porcentaje),
             c.porcentaje,
             p.de_uso(c.porcentaje),
-            reinicio(c.reinicia, hoy),
+            c.reinicia
+                .map_or_else(|| "Empieza con tu próximo uso".into(), |r| reinicio(r, hoy)),
         ),
         None => ("—".into(), 0, p.secundario, sin_dato.into()),
     };

@@ -1,5 +1,6 @@
 //! Estado de los proveedores. Sin dependencias de la interfaz.
 
+use crate::cuotas::Lectura;
 use crate::datos::{Conexion, Detalle};
 use crate::estimacion::{Dia, Resumen};
 
@@ -26,18 +27,19 @@ impl Proveedor {
     /// En qué punto está su integración real.
     pub fn integracion(self) -> &'static str {
         match self {
-            Self::Claude => "Registros locales",
-            Self::Codex => "Prevista",
+            Self::Claude => "Claude Code",
+            Self::Codex => "Codex",
             Self::Gemini => "En estudio",
             Self::Cursor => "Estimación manual",
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Periodo {
-    /// Cinco horas: es el que muestra el anillo de la píldora.
+    /// Cinco horas. Este y el diario son los que muestra el anillo.
     Corto,
+    Diario,
     Semanal,
     Ciclo,
 }
@@ -46,6 +48,7 @@ impl Periodo {
     pub fn nombre(self) -> &'static str {
         match self {
             Self::Corto => "Límite de 5 horas",
+            Self::Diario => "Límite diario",
             Self::Semanal => "Semanal",
             Self::Ciclo => "Ciclo mensual",
         }
@@ -55,21 +58,21 @@ impl Periodo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Consumido {
     pub porcentaje: u8,
-    /// Segundos desde 1970 en hora local.
-    pub reinicia: i64,
+    /// Segundos desde 1970 en hora local. `None` si la ventana no ha empezado.
+    pub reinicia: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limite {
     pub periodo: Periodo,
-    /// `None` si el proveedor no deja este dato en el equipo. No se estima.
+    /// `None` si no se conoce. No se estima.
     pub consumido: Option<Consumido>,
 }
 
 /// Límites de un plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Uso {
-    pub plan: &'static str,
+    pub plan: String,
     pub limites: Vec<Limite>,
 }
 
@@ -79,9 +82,11 @@ pub enum Sesion {
     /// Hay sesión, pero el proveedor no se ha usado en el periodo.
     Inactiva(Uso),
     Activa(Uso),
-    /// Todavía se leen los registros del equipo.
-    Leyendo,
-    SinRegistros,
+    Conectando,
+    /// Aún no hay porcentajes; el texto dice por qué.
+    Esperando(&'static str),
+    /// Falta el programa oficial que los da.
+    SinPrograma,
     /// Cursor, mientras el usuario no copie su porcentaje.
     SinCalibrar,
     /// Esta versión aún no sabe leer este proveedor.
@@ -124,34 +129,45 @@ impl Cuenta {
         }
     }
 
-    /// Porcentaje de la ventana de 5 horas, si se conoce.
+    /// Porcentaje de la ventana de 5 horas o diaria, si se conoce.
     pub fn corto(&self) -> Option<u8> {
-        let corto = |l: &&Limite| l.periodo == Periodo::Corto;
+        let corto = |l: &&Limite| matches!(l.periodo, Periodo::Corto | Periodo::Diario);
         let limite = self.uso()?.limites.iter().find(corto)?;
         Some(limite.consumido?.porcentaje)
     }
 
-    /// Lo que se sabe de un proveedor por sus datos.
-    pub fn de(d: &Detalle) -> Self {
+    /// Lo que se sabe de un proveedor. `local` es la hora local.
+    pub fn de(d: &Detalle, lectura: Option<&Lectura>, local: i64) -> Self {
+        let sesion = match lectura {
+            None if d.conexion == Conexion::Manual => Sesion::SinCalibrar,
+            None => Sesion::NoDisponible,
+            Some(Lectura::Consultando) => Sesion::Esperando("Consultando…"),
+            Some(Lectura::Conectando) => Sesion::Conectando,
+            Some(Lectura::SinPrograma) => Sesion::SinPrograma,
+            Some(Lectura::SinSesion) => Sesion::Ausente,
+            Some(Lectura::Fallo(motivo)) => Sesion::Esperando(motivo),
+            Some(Lectura::Lista(cuota)) => {
+                let mut limites = cuota.limites.clone();
+                for l in &mut limites {
+                    // Tras el reinicio, el porcentaje anterior ya no vale.
+                    l.consumido = l.consumido.filter(|c| c.reinicia.is_none_or(|r| r > local));
+                }
+                Sesion::Activa(Uso {
+                    plan: cuota.plan.clone(),
+                    limites,
+                })
+            }
+        };
         Self {
             proveedor: d.proveedor,
-            sesion: match d.conexion {
-                Conexion::Leyendo => Sesion::Leyendo,
-                Conexion::Local => Sesion::Activa(Uso {
-                    plan: "Claude Code",
-                    limites: d.limites.clone(),
-                }),
-                Conexion::SinRegistros => Sesion::SinRegistros,
-                Conexion::Manual => Sesion::SinCalibrar,
-                _ => Sesion::NoDisponible,
-            },
+            sesion,
         }
     }
 
     /// Pone en la tarjeta de Cursor lo que calibró el usuario.
     pub fn estimar(&mut self, r: &Resumen, hoy: Dia) {
         self.sesion = Sesion::Activa(Uso {
-            plan: "Estimado",
+            plan: "Estimado".into(),
             limites: vec![limite(Periodo::Ciclo, r.uso, hoy + r.faltan(), 0)],
         });
     }
@@ -162,7 +178,7 @@ fn limite(periodo: Periodo, porcentaje: u8, dia: Dia, hora: i64) -> Limite {
         periodo,
         consumido: Some(Consumido {
             porcentaje,
-            reinicia: dia * 86_400 + hora * 3_600,
+            reinicia: Some(dia * 86_400 + hora * 3_600),
         }),
     }
 }
@@ -204,8 +220,8 @@ pub fn duracion(minutos: u32) -> String {
 /// Datos inventados y fijos, para pruebas y capturas.
 pub fn ejemplo(hoy: Dia) -> Vec<Cuenta> {
     let domingo = hoy + 1 + (2 - hoy).rem_euclid(7);
-    let plan = |plan, corto, hora, semanal| Uso {
-        plan,
+    let plan = |plan: &str, corto, hora, semanal| Uso {
+        plan: plan.into(),
         limites: vec![
             limite(Periodo::Corto, corto, hoy, hora),
             limite(Periodo::Semanal, semanal, domingo, 9),
@@ -218,7 +234,7 @@ pub fn ejemplo(hoy: Dia) -> Vec<Cuenta> {
             Proveedor::Codex => Sesion::Activa(plan("Plus", 91, 21, 47)),
             Proveedor::Gemini => Sesion::Ausente,
             Proveedor::Cursor => Sesion::Inactiva(Uso {
-                plan: "Pro",
+                plan: "Pro".into(),
                 limites: vec![limite(Periodo::Ciclo, 0, hoy + 12, 0)],
             }),
         },
@@ -235,6 +251,18 @@ mod pruebas {
         let corto: Vec<_> = ejemplo(20_000).iter().map(Cuenta::corto).collect();
         // Cursor solo tiene ciclo mensual, así que no llena el anillo.
         assert_eq!(corto, [Some(34), Some(91), None, None]);
+    }
+
+    #[test]
+    fn un_porcentaje_deja_de_valer_al_reiniciarse() {
+        let d = crate::datos::vacio(Proveedor::Claude, Conexion::Local);
+        let lista = Lectura::Lista(crate::cuotas::Cuota {
+            plan: "Max".into(),
+            limites: vec![limite(Periodo::Corto, 60, 0, 1)],
+            leida: 0,
+        });
+        assert_eq!(Cuenta::de(&d, Some(&lista), 3_599).corto(), Some(60));
+        assert_eq!(Cuenta::de(&d, Some(&lista), 3_600).corto(), None);
     }
 
     #[test]
@@ -274,7 +302,7 @@ mod pruebas {
         for hoy in 20_810..20_820 {
             let cuentas = ejemplo(hoy);
             let semanal = cuentas[0].uso().unwrap().limites[1].consumido.unwrap();
-            assert!(reinicio(semanal.reinicia, hoy).contains("el dom, 9:00"));
+            assert!(reinicio(semanal.reinicia.unwrap(), hoy).contains("el dom, 9:00"));
         }
     }
 

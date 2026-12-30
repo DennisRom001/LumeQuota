@@ -83,9 +83,12 @@ de 24 MB y en reposo quedó en 17–18 MB, en Linux y sin la búsqueda de versio
   valor inicial.
 - El ejecutable no lleva certificado de firma de código de Windows ni notarización
   de Apple, por la regla de no usar servicios de pago (ver README).
-- Los registros de Claude Code no traen el porcentaje de los límites: solo anotan cuándo
-  se agota uno (`quotaLimits`). La única vía local documentada para el porcentaje es su
-  línea de estado, y la documentación no dice que funcione en la app de escritorio.
+- Los límites de Claude salen de la orden de control `get_usage` de Claude Code (probada
+  con la 2.1.325), que no está documentada y puede cambiar. Los de ChatGPT, de
+  `codex app-server` (esquema de la 0.172.0), marcado como experimental en su ayuda.
+- Cada consulta abre ese programa unos segundos, cada 5 minutos: durante ese rato hay
+  procesos hijos y más memoria en uso. Las medidas son sin consulta en marcha.
+- Iniciar sesión en Claude desde macOS o Linux abre una terminal. En macOS está sin probar.
 - Un MSI solo admite versiones numéricas: el de una alfa figura en Windows como 2.0.0.
 
 ## Dependencias

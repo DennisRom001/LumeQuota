@@ -11,6 +11,7 @@ mod app;
 mod bandeja;
 mod comparar;
 mod componentes;
+mod cuotas;
 mod datos;
 mod detalle;
 mod ejecutor;

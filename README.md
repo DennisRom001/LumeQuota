@@ -16,11 +16,11 @@
 
 </div>
 
-<p align="center"><img src="docs/demo.gif" alt="LumeQuota: opening the panel from the pill, viewing Claude's cost, stretching the window to two columns and switching to the light theme" width="720" /></p>
+<p align="center"><img src="docs/demo.gif" alt="LumeQuota: opening the panel from the pill with the Claude and ChatGPT limits, viewing Claude's detail, stretching the window to two columns and switching to the light theme" width="720" /></p>
 
 ---
 
-A ring around each provider shows how much of its 5-hour window you have used. Click the pill to see your limits and when they reset, and click a provider to see its estimated cost by day, model, project and session. LumeQuota reads the logs Claude Code already keeps on your computer, so there is nothing to sign in to. It is a single native program written from scratch in Rust with [iced](https://iced.rs), with no Chromium, WebView2 or Node.js inside.
+A ring around each provider shows how much of its 5-hour window you have used. Click the pill to see your limits and when they reset, and click a provider to see its detail, with Claude Code's estimated cost by day, model, project and session. The limits come from the Claude Code or Codex you already have installed, using your own session: LumeQuota never sees your credentials. It is a single native program written from scratch in Rust with [iced](https://iced.rs), with no Chromium, WebView2 or Node.js inside.
 
 The interface is currently in Spanish. The demo uses made-up data.
 
@@ -28,9 +28,9 @@ The interface is currently in Spanish. The demo uses made-up data.
 
 | Provider | What it shows today |
 |---|---|
-| **Claude** | Tokens and estimated cost from Claude Code's local logs. For the 5-hour and weekly limits, only when they run out and when they come back |
+| **Claude** | 5-hour and weekly limits, automatic, with [Claude Code](https://code.claude.com/docs/en/setup) installed. Tokens and estimated cost from its local logs |
 | **Cursor** | A manual estimate from the percentage you copy from your Cursor dashboard |
-| **ChatGPT / Codex** | Not available yet |
+| **ChatGPT / Codex** | 5-hour and weekly limits, automatic, with [Codex](https://developers.openai.com/codex/cli) installed. No cost yet |
 | **Gemini** | Not available yet |
 
 | System | Tested |
@@ -74,13 +74,21 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 - **Resizable panel** that switches to two columns when there is room.
 - **Light, dark and system themes**, and a system tray menu.
 
-## How the Claude figures work
+## Where the limits come from
 
-- LumeQuota reads `~/.claude/projects`, or `projects` inside `CLAUDE_CONFIG_DIR` if you set it. It reads when the app starts, every minute, when you open the panel and when you click **Actualizar** (Refresh), and after the first time only what is new.
+- **Claude:** LumeQuota opens your Claude Code in the background, asks it for your usage and closes it. It sends no messages to any model and uses none of your quota.
+- **ChatGPT / Codex:** it does the same with `codex app-server`, the interface OpenAI offers for integrating it into other programs.
+- It asks at startup, every 5 minutes and when you click **Actualizar** (Refresh). If a percentage is unknown, it says so; it never makes one up.
+- **Conectar** (Connect) signs you in through the official program. Claude's opens in its own window, and that is where you paste the code if the browser gives you one. [Anthropic does not allow](https://code.claude.com/docs/en/legal-and-compliance) other apps to offer that sign-in or keep the credential, so LumeQuota does neither.
+- Claude Code does not document this usage query, so one of its updates could change it.
+
+## Where Claude's cost comes from
+
+- LumeQuota reads `~/.claude/projects`, or `projects` inside `CLAUDE_CONFIG_DIR` if you set it. It reads when the app starts, when you open the panel and when you click **Actualizar** (Refresh), and after the first time only what is new.
 - Repeated entries are counted once, and subagents count towards their session.
 - The cost is an **estimate** at [Anthropic's public API prices](https://platform.claude.com/docs/en/about-claude/pricing), **not your bill**. If you have a subscription, it is what the same usage would have cost through the API.
 - A model with no known price adds its tokens and is marked **sin precio** (no price).
-- The **percentage** of the 5-hour and weekly limits is not in those logs. LumeQuota does not make it up: it shows "Sin dato" (no data), and 100 % with the reset time when Claude Code records that a limit ran out.
+- The limits do not come from those logs: see the section above.
 - Only Claude Code usage on this computer is counted, not claude.ai or other devices.
 
 ## How it works
@@ -92,7 +100,7 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 
 ## Installation
 
-Download the [latest version](https://github.com/DennisRom001/LumeQuota/releases/latest). If you have 1.6.1 or older, uninstall it first: it is a different app with the same name.
+Version 2.0 is in testing: look for `v2.0.0-alpha.2` on the [releases page](https://github.com/DennisRom001/LumeQuota/releases). The stable download is still [1.6.1](https://github.com/DennisRom001/LumeQuota/releases/latest). If you have 1.6.1 or older, uninstall it first: it is a different app with the same name.
 
 | System | File |
 |---|---|
@@ -144,8 +152,9 @@ LumeQuota checks GitHub Releases when it opens and tells you if there is a newer
 ## Privacy
 
 - **Local only.** No account, no telemetry and no server.
-- From the logs it takes tokens, model, date, folder and session title. It does not keep or show the text of your conversations, and never touches credentials.
-- The only network request is the update check on GitHub Releases. You can turn it off in **Ajustes** (Settings). It tells you about a new version; it never downloads or installs anything.
+- From the logs it takes tokens, model, date, folder and session title. It does not keep or show the text of your conversations.
+- **It never touches your credentials.** Claude Code and Codex keep them on your computer; LumeQuota does not read, copy or ask for them.
+- LumeQuota itself only connects to GitHub Releases, to check for updates. You can turn it off in **Ajustes** (Settings). Claude Code and Codex ask Anthropic and OpenAI for your limits on their own. It tells you about a new version; it never downloads or installs anything.
 - Cursor: no session access, scraping or hidden endpoints.
 
 ## Build from source
@@ -171,6 +180,7 @@ To release a version, set the number in `Cargo.toml`, write `RELEASE_NOTES.md` a
 
 | Path | Contents |
 |---|---|
+| `src/cuotas.rs` | Limits and sign-in through Claude Code and Codex |
 | `src/registros.rs`, `src/precios.rs` | Claude Code log reader and public prices |
 | `src/datos.rs`, `src/modelo.rs`, `src/estimacion.rs` | Spending, providers and the Cursor cycle |
 | `src/app.rs` | Windows, tray and preferences |

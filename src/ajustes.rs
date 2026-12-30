@@ -23,11 +23,12 @@ const PRIVACIDAD: [(&str, &str); 4] = [
     ),
     (
         "Conexiones externas",
-        "Solo GitHub Releases, únicamente para buscar actualizaciones. Lo puedes desactivar.",
+        "LumeQuota solo consulta GitHub Releases, para buscar actualizaciones; puedes \
+         desactivarlo. Claude Code y Codex consultan tus límites con su propia sesión.",
     ),
     (
-        "Sin secretos en texto plano",
-        "Los datos sensibles no se escriben en registros ni se exportan.",
+        "Sin tus credenciales",
+        "Inicias sesión en los programas oficiales. LumeQuota no la ve ni la guarda.",
     ),
 ];
 
@@ -114,9 +115,9 @@ fn proveedores<'a>(p: &'static Paleta) -> Element<'a, Aviso> {
     column![
         Column::with_children(filas).spacing(8),
         nota(
-            "De Claude se leen los registros que Claude Code guarda en este equipo: tokens, modelo, \
-             fecha, carpeta y título de cada sesión, no el texto de tus conversaciones. Los demás \
-             se integrarán solo por una vía autorizada, sin métodos ocultos ni scraping.",
+            "Los límites se preguntan cada 5 minutos a Claude Code y a Codex, instalados en este \
+             equipo. El costo sale de los registros de Claude Code: tokens, modelo, fecha, carpeta \
+             y título de cada sesión, no el texto de tus conversaciones.",
             p
         ),
     ]

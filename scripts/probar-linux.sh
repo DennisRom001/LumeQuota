@@ -100,7 +100,7 @@ export CLAUDE_CONFIG_DIR=/tmp/registros MODO=
 bash "$(dirname "$0")/registros-sinteticos.sh" "$CLAUDE_CONFIG_DIR"
 printf 'tema=oscuro\nactualizaciones=no\nx=8\ny=8\n' >"$CONF"
 abrir; P=$(ventanas); clic 80 27
-ok "panel con registros" "$(panel)" "8 54 336 382 "
+ok "panel con registros" "$(panel)" "8 54 336 284 "
 xdotool mousemove 1000 700; espera; import -window root /salida/real.png
 clic 170 130; import -window root /salida/real-detalle.png
 xdotool mousemove 170 300 click --repeat 15 --delay 40 5; espera
@@ -116,12 +116,26 @@ abrir; clic 80 27; clic 170 130; xdotool mousemove 1000 700; espera
 import -window root /salida/real-ancho.png
 kill $PID; wait $PID 2>/dev/null
 printf 'tema=oscuro\nactualizaciones=no\nx=8\ny=8\n' >"$CONF"
-# Límite de 5 horas agotado: el anillo se llena y la tarjeta dice cuándo vuelve.
-printf '{"type":"assistant","quotaLimits":{"status":"rejected","resetsAt":%s,"rateLimitType":"five_hour"}}\n' \
-  $(($(date +%s) + 7200)) >>"$CLAUDE_CONFIG_DIR/projects/-home-demo-tienda-web/s1.jsonl"
-abrir; clic 80 27; xdotool mousemove 1000 700; espera; import -window root /salida/agotado.png
-ok "anillo rojo al agotarse" "$(esquina 34 13)" "#F4776B"
+# Límites y sesión, con programas falsos: Claude con sesión y Codex sin ella.
+bash "$(dirname "$0")/programas-falsos.sh" /tmp/falso; touch /tmp/falso/sesion-claude
+abrir; P=$(ventanas); espera; clic 80 27; xdotool mousemove 1000 700; espera; import -window root /salida/sin-sesion-codex.png
+ok "límites de Claude" "$(panel)" "8 54 336 382 "
+ok "anillo rojo desde el 95 %" "$(esquina 34 13)" "#F4776B"
+clic 290 288; ok "Codex abre el navegador" "$(cat /tmp/enlace)" "https://auth.openai.com/falso"
+import -window root /salida/conectando.png
+espera 2.5; xdotool mousemove 1000 700; espera; import -window root /salida/en-vivo.png
+ok "Codex conectado y panel más alto" "$(panel)" "8 54 336 480 "
+clic 170 300; import -window root /salida/detalle-codex.png
+clic 80 27; ok "el tamaño compacto no se guarda" "$(grep -c ancho "$CONF")" 0
 kill $PID; wait $PID 2>/dev/null
+# Claude sin sesión: la inicia el propio programa en su ventana.
+rm /tmp/falso/sesion-claude; abrir; P=$(ventanas); espera; clic 80 27
+clic 290 134; [ -f /tmp/falso/sesion-claude ] && r=si || r=no; ok "Claude inicia su sesión" "$r" si
+espera 4; xdotool mousemove 1000 700; ok "Claude conectado" "$(panel)" "8 54 336 480 "
+import -window root /salida/en-vivo-claude.png
+clic 80 27; clic 80 27; clic 170 130; import -window root /salida/detalle-claude.png
+kill $PID; wait $PID 2>/dev/null
+rm /tmp/falso/claude /tmp/falso/codex
 CLAUDE_CONFIG_DIR=/tmp/vacia abrir; clic 80 27; xdotool mousemove 1000 700; espera
 import -window root /salida/sin-registros.png
 kill $PID; wait $PID 2>/dev/null

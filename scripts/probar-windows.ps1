@@ -151,12 +151,27 @@ foreach ($i in 0..1999) {
 }
 $f.Close()
 [IO.File]::WriteAllText($conf, "tema=oscuro`n")
+# Un Claude Code falso, instalado como lo deja npm: un .cmd que llama a Node.
+$falso = (New-Item -ItemType Directory -Force "$env:TEMP\lumequota-falso").FullName
+[IO.File]::WriteAllText("$falso\claude.cmd", "@node `"%~dp0claude.js`" %*`r`n")
+[IO.File]::WriteAllText("$falso\claude.js", @'
+const en = h => new Date(Date.now() + h * 36e5).toISOString();
+require('readline').createInterface({ input: process.stdin }).on('line', l => {
+  if (JSON.parse(l).request.subtype !== 'get_usage') return;
+  console.log(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: 'uso', response: {
+    subscription_type: 'max', rate_limits_available: true,
+    rate_limits: { five_hour: { utilization: 97, resets_at: en(2) }, seven_day: { utilization: 23, resets_at: en(70) } } } } }));
+});
+'@)
+$env:PATH = "$falso;$env:PATH"
 $informe += & {
     $p = Start-Process $Exe -PassThru
     Esperar 5
     Medir $p 'registros, cerrado'
     Ir ($px + 77) ($py + 19); Boton 2; Boton 4; Esperar 1
     Capturar 'registros-1-panel'
+    $c = Pixel ($px + 26) ($py + 5)
+    if ($c.R -ne 244 -or $c.G -ne 119 -or $c.B -ne 107) { $script:fallos += "límites de Claude: el anillo es $c" }
     Medir $p 'registros, abierto'
     Ir ($px - 50) ($py + 122); Boton 2; Boton 4; Esperar 1
     Capturar 'registros-2-detalle'
