@@ -1,6 +1,8 @@
-//! Uso real de Claude, leído de los registros que Claude Code deja en el equipo.
-//! Solo toma tokens, modelo, fecha, carpeta y título de cada sesión: ni el texto
-//! de las conversaciones ni credenciales, y no se conecta a nada.
+//! Uso real de Claude, sacado de los registros que Claude Code deja en el equipo.
+//!
+//! De cada línea solo interesan los tokens, el modelo, la fecha, la carpeta y el
+//! título de la sesión. El texto de las conversaciones se salta y no se guarda;
+//! las credenciales ni se abren, y nada de esto sale por la red.
 
 use std::collections::hash_map::{DefaultHasher, Entry};
 use std::collections::{HashMap, HashSet};

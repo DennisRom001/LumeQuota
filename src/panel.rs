@@ -28,7 +28,6 @@ const DOS_COLUMNAS: f32 = 640.0;
 /// Zonas invisibles para estirar la ventana.
 const AGARRE: f32 = 5.0;
 const AGARRE_ESQUINA: f32 = 14.0;
-/// Identifica el contenido desplazable.
 pub const CONTENIDO: &str = "contenido";
 
 /// En macOS lo recorta la capa nativa, porque softbuffer pinta sin alfa.
@@ -53,7 +52,7 @@ pub enum Aviso {
     Historial(Proveedor),
     Estirar(window::Direction),
     Tema(Preferencia),
-    /// Qué hará `Conectar` está por decidir; aquí no hace nada.
+    /// Sin función todavía. El botón solo aparece con `--ejemplo`.
     Conectar,
     BuscarAlAbrir(bool),
     Buscar,

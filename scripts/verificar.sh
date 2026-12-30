@@ -2,6 +2,8 @@
 # Todas las comprobaciones, en paralelo y cada una con su propio volumen.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# Antes que nada: dos descargas a la vez en el mismo volumen se estorban.
+bash scripts/dk.sh cargo fetch --locked || exit 1
 registros=$(mktemp -d)
 declare -A orden=(
   [formato]="cargo fmt --check"

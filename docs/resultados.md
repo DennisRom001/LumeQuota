@@ -49,7 +49,7 @@ de 24 MB y en reposo quedó en 17–18 MB, en Linux y sin la búsqueda de versio
   de iced muestra las esquinas limpias. Se comparó con una ventana Win32 por
   capas (`UpdateLayeredWindow`), que gastaba unos 4 MB menos con el panel
   cerrado, y se eliminó para no mantener dos. En Windows 11
-  también se ven limpias, según capturas del usuario. El panel también lo
+  también se ven limpias, comprobado a ojo en capturas. El panel también lo
   redondea iced, porque Windows no aplicó ahí su propio redondeo.
 - **macOS:** el recorte con `cornerRadius` compila, nunca se ha ejecutado.
 - **Linux:** funciona en X11. En Wayland depende de XWayland; sin probar.

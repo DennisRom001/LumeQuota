@@ -1,1 +1,30 @@
-/target
+/target/
+/pruebas/
+
+# Secretos y llaves
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Registros y datos locales
+*.log
+*.jsonl
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporales y archivos del sistema o del editor
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

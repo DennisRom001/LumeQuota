@@ -74,9 +74,16 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 - The 5-hour and weekly limits are not in those logs, so LumeQuota does not show them.
 - Only Claude Code usage on this computer is counted, not claude.ai or other devices.
 
+## How it works
+
+- The pill and the panel are two windows of the same process. [iced](https://iced.rs) draws them with the CPU, without opening a GPU context.
+- Reading logs and checking for updates happen in the background, so the interface never waits for them. With nothing to do, the app sleeps.
+- Only the bundled typefaces are loaded, not the ones installed on your system.
+- The tray icon uses each system's own mechanism: the notification area on Windows, the menu bar on macOS and D-Bus on Linux.
+
 ## Installation
 
-There is no installer for this version yet. The [latest release](https://github.com/DennisRom001/LumeQuota/releases/latest) is 1.6.1, the previous app, built with different technology and kept in the [`backup-v1-tauri`](https://github.com/DennisRom001/LumeQuota/tree/backup-v1-tauri) branch.
+There is no installer for this version yet. The [latest release](https://github.com/DennisRom001/LumeQuota/releases/latest) is 1.6.1, a different, earlier app.
 
 To try the native version:
 

@@ -1,4 +1,7 @@
-//! LumeQuota: monitor nativo con iced dibujado por CPU.
+//! LumeQuota: cuánto cuestan tus herramientas de IA, en una píldora flotante.
+//!
+//! iced dibuja con la CPU (tiny-skia): la app pasa el día en reposo y no
+//! compensa mantener abierto un contexto de GPU.
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -42,7 +45,8 @@ fn main() -> iced::Result {
         .run()
 }
 
-/// iced indexa todas las fuentes del sistema; aquí sobran y ocupan memoria.
+/// iced carga el índice de todas las fuentes del sistema. Aquí solo se usan las
+/// incrustadas, así que se cambia por uno que las tiene solo a ellas.
 fn usar_solo_fuentes_propias() {
     let mut base = fontdb::Database::new();
     for fuente in tema::FUENTES {

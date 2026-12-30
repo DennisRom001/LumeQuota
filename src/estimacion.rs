@@ -1,5 +1,5 @@
-//! Estimación manual de Cursor: el usuario copia el porcentaje de su panel.
-//! No lee sesiones, no llama a Cursor y no usa métodos ocultos.
+//! Estimación de Cursor. El usuario copia el porcentaje que ve en su panel y
+//! aquí se proyecta al cierre del ciclo, sin leer su sesión ni llamar a Cursor.
 
 /// Días desde el 1 de enero de 1970.
 pub type Dia = i64;
@@ -123,7 +123,8 @@ fn ciclo(hoy: Dia, inicio: u8) -> (Dia, Dia) {
     }
 }
 
-/// Calendario gregoriano a días, contando los años desde marzo.
+/// Cuenta los años desde marzo: así el 29 de febrero cae al final y no
+/// desplaza a los demás meses.
 pub fn dia(ano: i64, mes: i64, dia: i64) -> Dia {
     let ano = if mes <= 2 { ano - 1 } else { ano };
     let del_ano = (153 * ((mes + 9) % 12) + 2) / 5 + dia - 1;
@@ -131,7 +132,7 @@ pub fn dia(ano: i64, mes: i64, dia: i64) -> Dia {
 }
 
 fn fecha(numero: Dia) -> (i64, i64, i64) {
-    // Aproxima el año y corrige: evita otra fórmula que mantener.
+    // Se parte de un año que nunca se pasa y se avanza hasta el correcto.
     let mut ano = 1970 + numero.div_euclid(366);
     while dia(ano + 1, 1, 1) <= numero {
         ano += 1;

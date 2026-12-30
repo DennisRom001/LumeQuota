@@ -74,9 +74,16 @@ Memoria de trabajo medida en Windows Server 2025 con GitHub Actions; en otros eq
 - Los límites de 5 horas y semanal no están en esos registros, así que LumeQuota no los muestra.
 - Solo cuenta el uso de Claude Code en este equipo, no el de claude.ai ni el de otros dispositivos.
 
+## Cómo funciona
+
+- La píldora y el panel son dos ventanas del mismo proceso. [iced](https://iced.rs) las dibuja con la CPU, sin abrir un contexto de GPU.
+- Los registros se leen y las actualizaciones se buscan en segundo plano, así que la interfaz nunca las espera. Sin nada que hacer, la app duerme.
+- Solo carga las tipografías incluidas, no las que tengas instaladas.
+- El ícono de la bandeja usa lo propio de cada sistema: el área de notificación en Windows, la barra de menús en macOS y D-Bus en Linux.
+
 ## Instalación
 
-Esta versión todavía no tiene instalador. La [última publicada](https://github.com/DennisRom001/LumeQuota/releases/latest) es la 1.6.1, la app anterior, hecha con otra tecnología y conservada en la rama [`backup-v1-tauri`](https://github.com/DennisRom001/LumeQuota/tree/backup-v1-tauri).
+Esta versión todavía no tiene instalador. La [última publicada](https://github.com/DennisRom001/LumeQuota/releases/latest) es la 1.6.1, una app anterior y distinta.
 
 Para probar la versión nativa:
 

@@ -71,7 +71,6 @@ pub static CARBON: Paleta = Paleta {
 };
 
 /// El verde y el ámbar son más oscuros que en carbón para que contrasten.
-/// Propuesta pendiente de aprobación.
 pub static PIEDRA: Paleta = Paleta {
     fondo: color!(0xECEEE9),
     tarjeta: color!(0xF8F9F6),

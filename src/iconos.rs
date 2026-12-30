@@ -25,7 +25,6 @@ pub fn iced(svg: &'static [u8]) -> svg::Handle {
     svg::Handle::from_memory(svg)
 }
 
-/// Rasteriza un SVG incrustado.
 fn raster(svg: &[u8], lado: u32) -> Option<Pixmap> {
     let arbol = usvg::Tree::from_data(svg, &usvg::Options::default()).ok()?;
     let mut lienzo = Pixmap::new(lado, lado)?;

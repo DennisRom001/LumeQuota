@@ -57,7 +57,6 @@ unsafe extern "system" fn anotar(monitor: HMONITOR, _: HDC, _: *mut RECT, datos:
     1
 }
 
-/// Posición absoluta del cursor.
 pub fn cursor(escala: f32) -> Option<Point> {
     let mut p = POINT { x: 0, y: 0 };
     // SAFETY: `p` es válido durante la llamada.
