@@ -100,7 +100,7 @@ Memoria de trabajo medida en Windows Server 2025 con GitHub Actions; en otros eq
 
 ## Instalación
 
-La 2.0 está en pruebas: busca `v2.0.0-alpha.2` en la [página de versiones](https://github.com/DennisRom001/LumeQuota/releases). La descarga estable sigue siendo la [1.6.1](https://github.com/DennisRom001/LumeQuota/releases/latest). Si tienes la 1.6.1 o una anterior, desinstálala primero: es otra app con el mismo nombre.
+Descarga la [última versión](https://github.com/DennisRom001/LumeQuota/releases/latest). Si tienes la 1.6.1 o una anterior, desinstálala primero: es otra app con el mismo nombre.
 
 | Sistema | Archivo |
 |---|---|

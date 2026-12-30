@@ -1,6 +1,6 @@
 [package]
 name = "lumequota"
-version = "2.0.0-alpha.2"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.92"
 description = "Monitor ligero de cuotas de IA para la bandeja del sistema"

@@ -100,7 +100,7 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 
 ## Installation
 
-Version 2.0 is in testing: look for `v2.0.0-alpha.2` on the [releases page](https://github.com/DennisRom001/LumeQuota/releases). The stable download is still [1.6.1](https://github.com/DennisRom001/LumeQuota/releases/latest). If you have 1.6.1 or older, uninstall it first: it is a different app with the same name.
+Download the [latest version](https://github.com/DennisRom001/LumeQuota/releases/latest). If you have 1.6.1 or older, uninstall it first: it is a different app with the same name.
 
 | System | File |
 |---|---|
