@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icons/bandeja.svg" alt="LumeQuota" width="112" />
+<img src="assets/icons/app/256x256.png" alt="LumeQuota" width="112" />
 
 # LumeQuota
 
@@ -38,8 +38,8 @@ LumeQuota está en fase alfa.
 | Sistema | Probado |
 |---|---|
 | **Windows** (x64) | Pruebas automáticas de la interfaz en Windows Server 2025; también abierto en Windows 11 |
-| **Linux** (x86-64, X11) | Pruebas automáticas de la interfaz en Debian 12. En Wayland pasa por XWayland, sin probar |
-| **macOS** (Apple silicon) | Compila y pasa las pruebas unitarias; la app nunca se ha ejecutado ahí |
+| **Linux** (x86-64, X11, Ubuntu 22.04 o posterior) | Pruebas automáticas de la interfaz en Debian 12; instaladores probados en Ubuntu 22.04. En Wayland pasa por XWayland, sin probar |
+| **macOS 11+** (universal) | Pruebas automáticas en un Mac Intel: se instala, arranca y pasa las pruebas unitarias. Nadie la ha usado todavía ahí, y no se ha ejecutado en Apple silicon |
 
 ## Memoria
 
@@ -83,14 +83,41 @@ Memoria de trabajo medida en Windows Server 2025 con GitHub Actions; en otros eq
 
 ## Instalación
 
-Esta versión todavía no tiene instalador. La [última publicada](https://github.com/DennisRom001/LumeQuota/releases/latest) es la 1.6.1, una app anterior y distinta.
+La 2.0 se publica como **pre-release**: busca `v2.0.0-alpha` en la [página de versiones](https://github.com/DennisRom001/LumeQuota/releases). La descarga estable sigue siendo la [1.6.1](https://github.com/DennisRom001/LumeQuota/releases/latest), una app anterior y distinta. Si la tienes, desinstálala primero: las dos se llaman igual.
 
-Para probar la versión nativa:
+| Sistema | Archivo |
+|---|---|
+| **Windows 10/11** (x64) | `LumeQuota_x.y.z_x64-setup.exe` o `LumeQuota_x.y.z_x64_en-US.msi` |
+| **macOS 11+** (Apple silicon e Intel) | `LumeQuota_x.y.z_universal.dmg` |
+| **Linux** (x86-64, Ubuntu 22.04 o posterior) | `LumeQuota_x.y.z_amd64.AppImage` o `.deb` |
 
-- **Compílala** con los pasos de [más abajo](#compilar-desde-el-código), o
-- **Descarga una compilación de prueba** con tu sesión de GitHub iniciada: abre la última ejecución correcta en [Actions](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml) y baja `lumequota-windows-x64`, `lumequota-linux-x64` o `lumequota-macos-arm64`. Se conservan 14 días.
+LumeQuota aún no tiene certificado comercial de firma de código, así que Windows y macOS avisan la primera vez.
 
-Las compilaciones de prueba no están firmadas. En Windows, si aparece SmartScreen, elige **Más información → Ejecutar de todas formas**. Con **Smart App Control** activado, Windows puede bloquear la app sin opción de permitirla. En Linux hace falta OpenSSL 3 (`libssl.so.3`).
+**Windows.** Si aparece SmartScreen, elige **Más información → Ejecutar de todas formas**. Con el **Control inteligente de aplicaciones** (Smart App Control) activado, Windows puede bloquear la app sin opción de permitirla.
+
+**macOS.** Arrastra LumeQuota a Aplicaciones e intenta abrirla una vez. Después ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**, o ejecuta una vez:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/LumeQuota.app
+```
+
+**Linux.** Ejecuta la AppImage:
+
+```bash
+chmod +x LumeQuota_*_amd64.AppImage && ./LumeQuota_*_amd64.AppImage
+```
+
+o instala el paquete:
+
+```bash
+sudo apt install ./LumeQuota_*_amd64.deb
+```
+
+Cada versión incluye `SHA256SUMS.txt` para comprobar la descarga. En Windows, compárala con `Get-FileHash <archivo>`; en Linux, ejecuta `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+
+## Actualizaciones
+
+LumeQuota consulta GitHub Releases al abrirse y avisa si hay una versión estable más nueva. No avisa de otras pre-releases, y nunca descarga ni instala nada: el botón abre la página de descarga. Los archivos que figuran en `latest.json` van firmados con la llave propia del proyecto; su parte pública está en `firma/lumequota.key.pub`. Esa firma no es un certificado de Windows.
 
 ## Uso
 
@@ -128,7 +155,10 @@ cargo run --release
 | `cargo test` | Ejecuta las pruebas |
 | `cargo clippy --all-targets` | Revisa el código |
 | `scripts/dk.sh <orden>` | Ejecuta una orden en la imagen de desarrollo de Docker (`docker build -t lumequota-dev scripts`) |
+| `scripts/empaquetar.sh` | Crea los instaladores de este sistema en `target/packager/` (requiere `cargo install cargo-packager --version 0.11.8 --locked` y haber compilado en release) |
 | `scripts/verificar.sh` | Formato, pruebas, clippy para los tres sistemas y licencias, en Docker |
+
+Para publicar una versión, pon el número en `Cargo.toml`, escribe `RELEASE_NOTES.md` y sube una etiqueta igual, como `v2.0.0-alpha.1`. GitHub Actions compila, prueba, firma y publica; las etiquetas con `-alpha`, `-beta` o `-rc` salen como pre-release.
 
 | Ruta | Contenido |
 |---|---|

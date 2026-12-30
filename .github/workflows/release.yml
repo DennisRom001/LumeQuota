@@ -1,0 +1,92 @@
+# Publica una versión al subir su etiqueta: git tag v2.0.0-alpha.1 && git push <remoto> v2.0.0-alpha.1
+#
+#   1. revisar    etiqueta, notas y llave, antes de gastar minutos
+#   2. build      los mismos pasos que el CI en los tres sistemas
+#   3. publicar   firma, sube un borrador completo y lo hace público
+#
+# Las etiquetas con guion (alpha, beta, rc) salen como pre-release y no cambian
+# la versión «Latest». Las demás pasan a serlo.
+#
+# Secretos: CARGO_PACKAGER_SIGN_PRIVATE_KEY y CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD.
+# La llave pública correspondiente está en firma/lumequota.key.pub.
+name: Release
+
+on:
+  push:
+    tags: ["v2.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  revisar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          LLAVE: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+          CLAVE: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
+        run: |
+          fallo() { echo "::error::$1"; exit 1; }
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || fallo "La etiqueta $TAG no es válida"
+          grep -qxF "version = \"${TAG#v}\"" Cargo.toml || fallo "$TAG no coincide con la versión de Cargo.toml"
+          [ "$(head -1 RELEASE_NOTES.md)" = "# LumeQuota $TAG" ] || fallo "RELEASE_NOTES.md no es de $TAG"
+          [ -f firma/lumequota.key.pub ] || fallo "Falta firma/lumequota.key.pub"
+          [ -n "$LLAVE" ] && [ -n "$CLAVE" ] || fallo "Faltan los secretos de firma"
+
+  build:
+    needs: revisar
+    uses: ./.github/workflows/build.yml
+
+  publicar:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-packager*
+          key: packager-0.11.8-ubuntu-22.04
+          fail-on-cache-miss: true
+      - run: sudo apt-get update && sudo apt-get install -y minisign
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: instaladores
+          pattern: lumequota-*
+      - name: Firmar y preparar los archivos
+        env:
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
+        run: scripts/publicar.sh "$TAG" instaladores version firma/lumequota.key.pub
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          previa=false; ultima=true
+          if [[ $TAG == *-* ]]; then previa=true; ultima=false; fi
+          id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f name="LumeQuota $TAG" \
+            -F body=@RELEASE_NOTES.md -F draft=true -F prerelease=$previa --jq .id)
+          # Si algo falla no queda un borrador a medias.
+          trap 'gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"' ERR
+          for archivo in version/*; do
+            gh api -X POST -H "Content-Type: application/octet-stream" --input "$archivo" --silent \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$(basename "$archivo")"
+          done
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false -F prerelease=$previa -f make_latest=$ultima --jq .html_url
+          trap - ERR
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '"Latest: \(.tag_name)"'

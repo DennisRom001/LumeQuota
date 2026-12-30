@@ -51,7 +51,8 @@ de 24 MB y en reposo quedó en 17–18 MB, en Linux y sin la búsqueda de versio
   cerrado, y se eliminó para no mantener dos. En Windows 11
   también se ven limpias, comprobado a ojo en capturas. El panel también lo
   redondea iced, porque Windows no aplicó ahí su propio redondeo.
-- **macOS:** el recorte con `cornerRadius` compila, nunca se ha ejecutado.
+- **macOS:** el CI comprueba que la app se instala y arranca en un Mac Intel. El
+  recorte con `cornerRadius` y el uso con ratón siguen sin probarse.
 - **Linux:** funciona en X11. En Wayland depende de XWayland; sin probar.
 - **Ejecutor:** `Runtime::new()` crea un hilo por núcleo; se usa uno propio con
   un solo hilo de trabajo.
@@ -74,13 +75,15 @@ de 24 MB y en reposo quedó en 17–18 MB, en Linux y sin la búsqueda de versio
 - Una sesión sin título propio aparece como «Sin título»: no se leen los mensajes.
 - En macOS winit no permite estirar desde las zonas propias: queda el borde
   nativo de la ventana. Sin probar.
-- En Linux el binario necesita OpenSSL 3 (`libssl.so.3`) instalado.
+- En Linux el `.deb` usa el OpenSSL 3 del sistema; la AppImage lleva el suyo.
 - Con monitores de distinta escala, la conversión entre puntos y píxeles puede
   desplazar ventanas al cruzar de uno a otro. Sin probar.
 - En Windows, la píldora puede salir en Alt+Tab. Sin comprobar.
 - La preferencia «Sistema» sigue los cambios de tema en vivo; probado solo el
   valor inicial.
-- El ejecutable no está firmado ni tiene ícono propio.
+- El ejecutable no lleva certificado de firma de código de Windows ni notarización
+  de Apple.
+- Un MSI solo admite versiones numéricas: el de una alfa figura en Windows como 2.0.0.
 
 ## Dependencias
 

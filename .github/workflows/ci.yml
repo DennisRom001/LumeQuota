@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "v2-*"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -10,60 +10,38 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CARGO_TERM_COLOR: always
-  RUST: "1.100.0"
-
 jobs:
-  dependencias:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+  build:
+    uses: ./.github/workflows/build.yml
 
-  compilar:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { so: windows-2025, nombre: windows-x64, binario: lumequota.exe }
-          - { so: macos-15, nombre: macos-arm64, binario: lumequota }
-          - { so: ubuntu-24.04, nombre: linux-x64, binario: lumequota }
-    runs-on: ${{ matrix.so }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
+  # Los mismos pasos que una publicación, con una llave de un solo uso.
+  ensayo:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Instalar Rust
-        run: |
-          rustup toolchain install "$RUST" --profile minimal -c clippy -c rustfmt
-          rustup default "$RUST"
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      - run: cargo build --release --locked
-      - name: Capturar y medir en Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./scripts/probar-windows.ps1 -Exe target/release/lumequota.exe -Salida pruebas
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          name: lumequota-${{ matrix.nombre }}
-          if-no-files-found: error
-          retention-days: 14
-          path: |
-            target/release/${{ matrix.binario }}
-            pruebas/
-            LICENSE
-            assets/fonts/*-OFL.txt
+          path: ~/.cargo/bin/cargo-packager*
+          key: packager-0.11.8-ubuntu-22.04
+          fail-on-cache-miss: true
+      - run: sudo apt-get update && sudo apt-get install -y minisign
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: instaladores
+          pattern: lumequota-*
+      - name: Preparar una versión de prueba
+        run: |
+          export CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD=ensayo
+          cargo-packager signer generate --path "$RUNNER_TEMP/ensayo.key"
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY=$(cat "$RUNNER_TEMP/ensayo.key")
+          export CARGO_PACKAGER_SIGN_PRIVATE_KEY
+          scripts/publicar.sh "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)" instaladores version "$RUNNER_TEMP/ensayo.key.pub"
+          (cd version && sha256sum -c SHA256SUMS.txt)
+          jq 'del(.platforms[].signature)' version/latest.json

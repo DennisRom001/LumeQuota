@@ -80,8 +80,9 @@ $informe = foreach ($caso in 'claro-frio', 'oscuro') {
     Ir 300 500
     $reloj = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process $Exe -ArgumentList '--ejemplo' -PassThru
-    while ((EsFondo (Pixel ($px + 77) ($py + 5))) -and $reloj.Elapsed.TotalSeconds -lt 20) { Esperar 0.05 }
+    while ((EsFondo (Pixel ($px + 77) ($py + 5))) -and $reloj.Elapsed.TotalSeconds -lt 60) { Esperar 0.05 }
     '{0}: visible a los {1:N2} s' -f $caso, $reloj.Elapsed.TotalSeconds
+    if (EsFondo (Pixel ($px + 77) ($py + 5))) { Capturar "$caso-sin-pildora"; throw "${caso}: la píldora no apareció en 60 s" }
     if ($p.HasExited) { throw "$caso terminó con código $($p.ExitCode)" }
     Esperar 2
     Capturar "$caso-1-pildora"

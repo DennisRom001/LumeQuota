@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icons/bandeja.svg" alt="LumeQuota" width="112" />
+<img src="assets/icons/app/256x256.png" alt="LumeQuota" width="112" />
 
 # LumeQuota
 
@@ -38,8 +38,8 @@ LumeQuota is in alpha.
 | System | Tested |
 |---|---|
 | **Windows** (x64) | Automated interface tests on Windows Server 2025; also opened on Windows 11 |
-| **Linux** (x86-64, X11) | Automated interface tests on Debian 12. Wayland goes through XWayland and is untested |
-| **macOS** (Apple silicon) | Builds and passes the unit tests; the app itself has never been run there |
+| **Linux** (x86-64, X11, Ubuntu 22.04 or newer) | Automated interface tests on Debian 12; installers tested on Ubuntu 22.04. Wayland goes through XWayland and is untested |
+| **macOS 11+** (universal) | Automated tests on an Intel Mac: it installs, starts and passes the unit tests. Nobody has used it there yet, and it has not been run on Apple silicon |
 
 ## Memory
 
@@ -83,14 +83,41 @@ Working set measured on Windows Server 2025 in GitHub Actions; it will vary on o
 
 ## Installation
 
-There is no installer for this version yet. The [latest release](https://github.com/DennisRom001/LumeQuota/releases/latest) is 1.6.1, a different, earlier app.
+Version 2.0 is published as a **pre-release**: look for `v2.0.0-alpha` on the [releases page](https://github.com/DennisRom001/LumeQuota/releases). The stable download is still [1.6.1](https://github.com/DennisRom001/LumeQuota/releases/latest), a different, earlier app. If you have it, uninstall it first: both share the same name.
 
-To try the native version:
+| System | File |
+|---|---|
+| **Windows 10/11** (x64) | `LumeQuota_x.y.z_x64-setup.exe` or `LumeQuota_x.y.z_x64_en-US.msi` |
+| **macOS 11+** (Apple silicon and Intel) | `LumeQuota_x.y.z_universal.dmg` |
+| **Linux** (x86-64, Ubuntu 22.04 or newer) | `LumeQuota_x.y.z_amd64.AppImage` or `.deb` |
 
-- **Build it** with the steps [below](#build-from-source), or
-- **Download a test build** while signed in to GitHub: open the latest successful run in [Actions](https://github.com/DennisRom001/LumeQuota/actions/workflows/ci.yml) and get `lumequota-windows-x64`, `lumequota-linux-x64` or `lumequota-macos-arm64`. They are kept for 14 days.
+LumeQuota has no commercial code-signing certificate yet, so Windows and macOS warn you the first time.
 
-Test builds are not signed. On Windows, if SmartScreen appears, choose **More info → Run anyway**. If **Smart App Control** is turned on, Windows can block the app with no way to allow it. On Linux you need OpenSSL 3 (`libssl.so.3`).
+**Windows.** If SmartScreen appears, choose **More info → Run anyway**. If **Smart App Control** is turned on, Windows can block the app with no way to allow it.
+
+**macOS.** Drag LumeQuota to Applications and try to open it once. Then go to **System Settings → Privacy & Security** and click **Open Anyway**, or run once:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/LumeQuota.app
+```
+
+**Linux.** Run the AppImage:
+
+```bash
+chmod +x LumeQuota_*_amd64.AppImage && ./LumeQuota_*_amd64.AppImage
+```
+
+or install the package:
+
+```bash
+sudo apt install ./LumeQuota_*_amd64.deb
+```
+
+Every release includes `SHA256SUMS.txt` to check your download. On Windows, compare it with `Get-FileHash <file>`; on Linux, run `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+
+## Updates
+
+LumeQuota checks GitHub Releases when it opens and tells you if there is a newer stable version. It does not announce other pre-releases, and it never downloads or installs anything: the button opens the download page. The files listed in `latest.json` are signed with the project's own key; its public half is in `firma/lumequota.key.pub`. That signature is not a Windows certificate.
 
 ## Usage
 
@@ -128,7 +155,10 @@ cargo run --release
 | `cargo test` | Runs the tests |
 | `cargo clippy --all-targets` | Checks the code |
 | `scripts/dk.sh <command>` | Runs a command in the Docker development image (`docker build -t lumequota-dev scripts`) |
+| `scripts/empaquetar.sh` | Builds this system's installers in `target/packager/` (needs `cargo install cargo-packager --version 0.11.8 --locked` and a release build) |
 | `scripts/verificar.sh` | Formatting, tests, clippy for all three systems and licenses, in Docker |
+
+To release a version, set the number in `Cargo.toml`, write `RELEASE_NOTES.md` and push a matching tag such as `v2.0.0-alpha.1`. GitHub Actions builds, tests, signs and publishes it; tags with `-alpha`, `-beta` or `-rc` come out as pre-releases.
 
 | Path | Contents |
 |---|---|

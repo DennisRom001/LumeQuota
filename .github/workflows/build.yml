@@ -1,0 +1,121 @@
+# Comprueba el código, crea los instaladores de cada sistema y los prueba.
+# Lo usan ci.yml y release.yml. Aquí no llega ninguna llave.
+name: Build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST: "1.100.0"
+  PACKAGER: "0.11.8"
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  dependencias:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+
+  compilar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { so: windows-2025, nombre: windows-x64 }
+          # En Intel: los Apple Silicon de GitHub no siempre están libres y la app es universal.
+          - { so: macos-15-intel, nombre: macos-universal }
+          # La más antigua disponible: el binario sirve de ahí en adelante.
+          - { so: ubuntu-22.04, nombre: linux-x64 }
+    name: ${{ matrix.nombre }}
+    runs-on: ${{ matrix.so }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar Rust
+        run: |
+          rustup toolchain install "$RUST" --profile minimal -c clippy -c rustfmt
+          rustup default "$RUST"
+          if [ "$RUNNER_OS" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
+      - name: Herramientas de prueba (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick x11-utils desktop-file-utils libfuse2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-packager*
+          key: packager-${{ env.PACKAGER }}-${{ matrix.so }}
+      - run: command -v cargo-packager || cargo install cargo-packager --version "$PACKAGER" --locked
+
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - name: Compilar
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
+            mkdir -p target/universal-apple-darwin/release
+            lipo -create -output target/universal-apple-darwin/release/lumequota \
+              target/{aarch64,x86_64}-apple-darwin/release/lumequota
+          else
+            cargo build --release --locked
+          fi
+      - name: Capturar y medir en Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/probar-windows.ps1 -Exe target/release/lumequota.exe -Salida pruebas
+
+      # cargo-packager lo descarga sin permiso de ejecución; si ya está, usa este.
+      - name: Lanzador de la AppImage
+        if: runner.os == 'Linux'
+        run: |
+          carpeta=~/.cache/.cargo-packager/AppImage
+          mkdir -p "$carpeta"
+          curl -fsSL --retry 3 -o "$carpeta/AppRun-x86_64" https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          echo "f30140a43a0a59e46db21bdefdf749b9e9f2c6946e92afabbacf98b8ae73fb4f  $carpeta/AppRun-x86_64" | sha256sum -c
+          chmod 755 "$carpeta/AppRun-x86_64"
+      - name: Crear los instaladores
+        run: scripts/empaquetar.sh
+      - name: Probar los instaladores
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          case "$RUNNER_OS" in
+            Windows) python scripts/probar-instaladores.py ;;
+            Linux) xvfb-run -a -s "-screen 0 1280x800x24" python3 scripts/probar-instaladores.py ;;
+            *) python3 scripts/probar-instaladores.py ;;
+          esac
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: pruebas-${{ matrix.nombre }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: pruebas/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lumequota-${{ matrix.nombre }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            target/packager/*.exe
+            target/packager/*.msi
+            target/packager/*.dmg
+            target/packager/*.app.tar.gz
+            target/packager/*.AppImage
+            target/packager/*.deb

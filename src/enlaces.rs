@@ -48,10 +48,14 @@ pub fn abrir(enlace: Enlace) {
     };
     // Un hilo aparte espera al lanzador para no dejar un proceso zombi.
     std::thread::spawn(move || {
-        if let Err(error) = std::process::Command::new(programa)
-            .arg(enlace.url())
-            .status()
-        {
+        let mut orden = std::process::Command::new(programa);
+        orden.arg(enlace.url());
+        if std::env::var_os("APPIMAGE").is_some() {
+            // La AppImage apunta a sus propias bibliotecas y a su Python; el
+            // navegador debe usar los del sistema.
+            orden.env_remove("LD_LIBRARY_PATH").env_remove("PYTHONHOME");
+        }
+        if let Err(error) = orden.status() {
             eprintln!("LumeQuota: no se pudo abrir {}: {error}", enlace.url());
         }
     });

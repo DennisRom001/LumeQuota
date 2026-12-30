@@ -6,6 +6,7 @@ rust-version = "1.92"
 description = "Monitor ligero de cuotas de IA para la bandeja del sistema"
 authors = ["DennisRom001"]
 license = "MIT"
+repository = "https://github.com/DennisRom001/LumeQuota"
 publish = false
 
 [dependencies]
@@ -52,6 +53,9 @@ windows-sys = { version = "0.61", features = [
 objc2 = "0.6"
 objc2-app-kit = "0.3"
 
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 unused_must_use = "deny"
@@ -65,3 +69,58 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Instaladores: los crea scripts/empaquetar.sh.
+[package.metadata.packager]
+product-name = "LumeQuota"
+identifier = "app.lumequota.desktop"
+publisher = "DennisRom001"
+homepage = "https://github.com/DennisRom001/LumeQuota"
+category = "Utility"
+copyright = "MIT © 2026 DennisRom001"
+out-dir = "target/packager"
+resources = [
+    { src = "LICENSE", target = "licencias/LumeQuota.txt" },
+    { src = "assets/fonts/Inter-OFL.txt", target = "licencias/Inter-OFL.txt" },
+    { src = "assets/fonts/JetBrainsMono-OFL.txt", target = "licencias/JetBrainsMono-OFL.txt" },
+]
+icons = [
+    "assets/icons/app/32x32.png",
+    "assets/icons/app/128x128.png",
+    "assets/icons/app/256x256.png",
+    "assets/icons/app/512x512.png",
+    "assets/icons/app/icon.icns",
+    "assets/icons/app/icon.ico",
+]
+
+[package.metadata.packager.windows]
+allow-downgrades = true
+
+[package.metadata.packager.nsis]
+installer-icon = "assets/icons/app/icon.ico"
+languages = ["Spanish"]
+appdata-paths = ["$APPDATA/LumeQuota"]
+
+[package.metadata.packager.macos]
+signing-identity = "-"
+minimum-system-version = "11.0"
+background-app = true
+
+# Las de X11 se cargan al abrir la ventana, así que el paquete no las detecta solo.
+[package.metadata.packager.deb]
+depends = [
+    "libc6 (>= 2.35)",
+    "libssl3",
+    "libx11-6",
+    "libx11-xcb1",
+    "libxcb1",
+    "libxcursor1",
+    "libxi6",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+]
+section = "utils"
+
+# No todos los escritorios la traen y sin ella la app no abre.
+[package.metadata.packager.appimage]
+libs = ["libxkbcommon-x11.so.0", "libxkbcommon.so.0"]
